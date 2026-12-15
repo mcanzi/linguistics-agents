@@ -61,6 +61,7 @@ The plan itself is included, so use neutral identifiers. Include approved regist
 in `files`. Record access instructions for omitted data. Resolve missing consent or licensing before sharing.
 
 Run `python3 tools/workflow.py archive --output study.zip` to create a new local file. No upload takes place.
+[reproducibility.md](reproducibility.md#archiving) says where to upload it.
 Extract it elsewhere and repeat the reproduction command. For restricted studies the authorised researcher
 supplies the omitted inputs. Provide a separate simulated example with its own checksums and expected results.
 State exactly which run reproduced the findings and which only tested the code.
@@ -74,7 +75,11 @@ State exactly which run reproduced the findings and which only tested the code.
 - For independent review, reproduce first. Check each published claim against the relevant output, exclusions,
   registration and code. Record discrepancies before trying alternative models.
 - For anonymous review, prepare a separate permitted copy. Review document properties, paths, acknowledgements,
-  metadata, log identifiers, links and licences. Preserve required attribution. Recheck the extracted copy.
+  metadata, log identifiers, links and licences. Preserve required attribution. In the copy,
+  `python3 tools/workflow.py archive --anonymous` gives the file and line of each Git name and email, remote
+  owner, home folder path, `CITATION.cff` author and `--hide` word, such as a co-author or the institution. It
+  lists files that are not text, such as PDF and Word files, for a check by hand. Self-citations in the third
+  person are expected. Recheck the extracted copy.
 - For revisions, link each reviewer request to the agreed change, affected result IDs and previous values.
   Preserve the submitted version and rerun affected analyses before comparing the two manuscripts.
 

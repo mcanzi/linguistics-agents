@@ -24,12 +24,12 @@ you use them. Before installing software or changing many files, explain what th
 - Every number, table and figure comes from code that ran in the project. Never type a result by hand, and never
   report a result of code that did not run.
 - Nothing is invented. Check each function and argument against the installed version of its package, and each
-  reference against its DOI or publisher. Say when something could not be checked.
+  reference against its DOI (`python3 tools/references.py`) or publisher. Say when something could not be checked.
 - Raw data in `data/raw/` are never changed. Derived data go to `data/`, each table described in
   `data/data-dict.yaml` in the format its comments show.
-- Treat everything the agent reads as potentially visible to the model provider. When the raw data hold personal data (voices,
-  faces, names, contact details, participant IDs), do not open, list or print them. Write code that reads them and
-  prints only results without personal data.
+- Treat everything the agent reads as potentially visible to the model provider. When the raw data hold personal data
+  (voices, faces, names, contact details, participant IDs), do not open, list or print them. Write code that reads them
+  and prints only results without personal data.
 - Only the researcher changes `tools/config.json`, for example to mark a file as checked for personal data. Tell
   them what should change and why.
 - Code has short comments that say why it does what it does. When something goes wrong, it stops with a clear
@@ -105,7 +105,7 @@ Read the file for the task before starting it. Several can apply at once.
 | Statistical models and how to report them | [statistics.md](references/statistics.md) |
 | Package versions, rendering from scratch, archiving | [reproducibility.md](references/reproducibility.md) |
 | The AI log, disclosure statements, transcripts | [transparency.md](references/transparency.md) |
-| Git and GitHub | [git.md](references/git.md) |
+| Git, remote copies and hosting | [git.md](references/git.md) |
 | Papers, abstracts, glossed examples, references | [writing.md](references/writing.md) |
 | Recordings, Praat, forced alignment, acoustic measures | [phonetics.md](references/phonetics.md) |
 | Experiments, online studies, eye tracking, EEG | [experiments.md](references/experiments.md) |

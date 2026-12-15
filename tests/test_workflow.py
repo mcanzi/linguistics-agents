@@ -5,7 +5,10 @@ import sys
 import zipfile
 import unittest
 
-from tests.helpers import NEW_PROJECT, SKILL, hook, project, run, snapshot, write
+from tests.helpers import NEW_PROJECT, SKILL, git, hook, project, run, snapshot, write
+
+AUTHOR = dict(GIT_AUTHOR_NAME="Ada Quill", GIT_AUTHOR_EMAIL="ada@example.org", GIT_COMMITTER_NAME="Ada Quill",
+              GIT_COMMITTER_EMAIL="ada@example.org")
 
 
 class WorkflowTest(unittest.TestCase):
@@ -162,6 +165,66 @@ class WorkflowTest(unittest.TestCase):
             self.assertNotIn("unrelated.txt", archive.namelist())
         self.assertNotEqual(self.command(*args).returncode, 0)
 
+    def test_doctor_notes_a_missing_remote(self):
+        self.assertIn("No Git remote", self.command("doctor").stdout)
+        git(self.root, self.env, "remote", "add", "origin", "https://example.org/quillab/study.git")
+        self.assertNotIn("No Git remote", self.command("doctor").stdout)
+
+    def test_anonymous_copy_check(self):
+        self.study()
+        env = dict(self.env, **AUTHOR)
+        for wrong in (("archive", "--anonymous", "--output", "review.zip"), ("check", "--anonymous"),
+                      ("archive", "--hide", "Quill")):
+            self.assertNotEqual(run(["tools/workflow.py", *wrong], env, cwd=self.root).returncode, 0, wrong)
+        clean = run(["tools/workflow.py", "archive", "--anonymous"], env, cwd=self.root)
+        self.assertEqual(clean.returncode, 0, clean.stdout + clean.stderr)
+        self.assertIn("archive completed", clean.stdout)
+        git(self.root, env, "remote", "add", "origin", "git@example.org:quillab/study.git")
+        write(self.root / "CITATION.cff", 'cff-version: 1.2.0\nauthors:\n  - given-names: "Bo"\n'
+              '    family-names: "Lindqvist"\nreferences:\n  - authors:\n      - family-names: "Other"\n')
+        home = self.env["HOME"]
+        write(self.root / "README.md", f"# Study\n\nOther notes.\nContact ada@example.org, data in {home}/data.\n"
+              "Code at quillab.\n")
+        write(self.root / "decisions.md", "Use one observation per speaker, as Lindqvist proposed.")
+        (self.root / "figures/quill_plot.png").write_bytes(b"\x89PNG\r\n\x1a\n\xff\x00")
+        self.plan["files"].append("figures/quill_plot.png")
+        self.save()
+        done = run(["tools/workflow.py", "archive", "--anonymous", "--hide", "speaker"], env, cwd=self.root)
+        self.assertEqual(done.returncode, 1, done.stderr)
+        for line in ('README.md:4: "ada@example.org"', f'README.md:4: "{home}"', 'README.md:5: "quillab"',
+                     'decisions.md:1: "Lindqvist"', 'decisions.md:1: "speaker"',
+                     'figures/quill_plot.png: the file name has "Quill"'):
+            self.assertIn(line, done.stdout)
+        self.assertIn("Not text, so not searched. Check their contents and document properties by hand:\n"
+                      "figures/quill_plot.png", done.stdout)
+        self.assertNotIn('"Other"', done.stdout)
+        self.assertNotIn("proposed", done.stdout)
+
+    def test_anonymous_check_of_an_extracted_archive(self):
+        self.study()
+        self.assertEqual(self.command("archive", "--output", "study.zip").returncode, 0)
+        target = self.root.parent / "review"
+        with zipfile.ZipFile(self.root / "study.zip") as archive:
+            archive.extractall(target)
+        write(target / "data/raw/input.txt", "a")
+        done = run(["tools/workflow.py", "archive", "--anonymous", "--hide", "Synthetic"], self.env, cwd=target)
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn("No Git repository here", done.stdout)
+        self.assertIn('LICENSE:1: "Synthetic"', done.stdout)
+        bare = run(["tools/workflow.py", "archive", "--anonymous"], dict(self.env, HOME="/", USERPROFILE="/"),
+                   cwd=target)
+        self.assertEqual(bare.returncode, 1, bare.stderr)
+        self.assertIn("Nothing was searched", bare.stdout)
+
+    def test_anonymous_check_without_a_git_identity(self):
+        self.study()
+        env = {key: value for key, value in self.env.items() if not key.startswith(("GIT_AUTHOR", "GIT_COMMITTER"))}
+        env.update(GIT_CONFIG_COUNT="1", GIT_CONFIG_KEY_0="user.useConfigOnly", GIT_CONFIG_VALUE_0="true")
+        done = run(["tools/workflow.py", "archive", "--anonymous", "--hide", "Synthetic"], env, cwd=self.root)
+        self.assertIn("GIT_AUTHOR_IDENT not searched: fatal:", done.stdout)
+        self.assertNotIn("the Git name and email", done.stdout)
+        self.assertIn('LICENSE:1: "Synthetic"', done.stdout)
+
 
 class ExampleTest(unittest.TestCase):
     def test_simling_projects(self):
@@ -177,6 +240,13 @@ class ExampleTest(unittest.TestCase):
             self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
             again = run([NEW_PROJECT, root, "--example", name], env)
             self.assertIn("new example folder", again.stderr)
+
+    def test_anonymous_check_of_the_corpus_example(self):
+        root, env = project(self, "--example", "corpus")
+        done = run(["tools/workflow.py", "archive", "--anonymous", "--hide", "Canzi"], dict(env, **AUTHOR), cwd=root)
+        self.assertEqual(done.returncode, 1, done.stderr)
+        self.assertIn('LICENSE:3: "Canzi"', done.stdout)
+        self.assertIn('README.md:3: "Canzi"', done.stdout)
 
     @unittest.skipUnless(shutil.which("uv"), "requires uv")
     def test_reproduce_archived_corpus(self):

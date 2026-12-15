@@ -2,8 +2,9 @@
 
 ## Raw and derived data
 
-Raw data include recordings, experiment output, annotation files, corpus downloads and questionnaires. They go into `data/raw/`, which is read-only and kept out of Git, and they are never changed. When a
-raw file is wrong, tell the researcher. Correct it in code and record the reason in `decisions.md`.
+Raw data include recordings, experiment output, annotation files, corpus downloads and questionnaires. They go into
+`data/raw/`, which is read-only and kept out of Git, and they are never changed. When a raw file is wrong, tell the
+researcher. Correct it in code and record the reason in `decisions.md`.
 
 Analysis code produces derived data such as cleaned tables, measurements and counts. They go into `data/`,
 are committed when they hold no personal data, and are described in `data/data-dict.yaml`. Each derived table has
@@ -48,11 +49,11 @@ observation disappears. Include zero counts and keep the rule order. Register th
 
 ## data-dict.yaml
 
-`data/data-dict.yaml` describes every derived table, column by column, in the data-dict format of the tidyverse
-team. It is a YAML file that people and agents read and write together, and `check_project.py` reports derived data
-files that it does not name. For CSV and TSV use the block layout below with `name` first. The checker compares
-headers with these column names. Other formats receive a table lookup only. The format is an early preview (version 0.0.3 of the tool, 0.1.0 of the format) and may
-change before its version 1.0.
+`data/data-dict.yaml` describes every derived table, column by column, in the data-dict format of the tidyverse team. It
+is a YAML file that people and agents read and write together, and `check_project.py` reports derived data files that it
+does not name. For CSV and TSV use the block layout below with `name` first. The checker compares headers with these
+column names. Other formats receive a table lookup only. The format is an early preview (version 0.0.3 of the tool,
+0.1.0 of the format) and may change before its version 1.0.
 
 ```yaml
 $version: 0.1.0
@@ -140,8 +141,9 @@ CLARIN. Data that cannot be shared, such as recordings without consent for shari
 the reason, and their metadata are shared. Derived data are often easier to anonymise than raw data, for example
 with ages in bands.
 
-Data that support claims are cited like publications, in a repository that gives a persistent identifier, with access conditions that respect consent and licensing. Restricted data are cited too, by those allowed to use them. A
-citation names the version used. The minimal reference is
+Data that support claims are cited like publications, in a repository that gives a persistent identifier, with access
+conditions that respect consent and licensing. Restricted data are cited too, by those allowed to use them. A citation
+names the version used. The minimal reference is
 
 > Author, Date, Title, Publisher, Locator.
 
@@ -162,9 +164,9 @@ needed when the data change over time without versions.
 - Bochynska, A., Keeble, L., Halfacre, C., Casillas, J. V., Champagne, I.-A., Chen, K., Röthlisberger, M.,
   Buchanan, E. M., & Roettger, T. B. (2023). Reproducible research practices and transparency across linguistics.
   *Glossa Psycholinguistics*, 2(1), 18. <https://doi.org/10.5070/G6011239>
-- Berez-Kroeker, A. L., Andreassen, H. N., Gawne, L., Holton, G., Kung, S. S., Pulsifer, P., Collister, L. B., The
-  Data Citation and Attribution in Linguistics Group, & the Linguistics Data Interest Group (2018). *The Austin
-  Principles of Data Citation in Linguistics* (Version 1.0). <https://site.uit.no/linguisticsdatacitation/austinprinciples/>
+- Berez-Kroeker, A. L., Andreassen, H. N., Gawne, L., Holton, G., Kung, S. S., Pulsifer, P., Collister, L. B., The Data
+  Citation and Attribution in Linguistics Group, & the Linguistics Data Interest Group (2018). *The Austin Principles of
+  Data Citation in Linguistics* (Version 1.0). <https://site.uit.no/linguisticsdatacitation/austinprinciples/>
 - Andreassen, H. N., Berez-Kroeker, A. L., Collister, L., Conzett, P., Cox, C., De Smedt, K., McDonnell, B., &
   Research Data Alliance Linguistic Data Interest Group (2019). *Tromsø recommendations for citation of research
   data in linguistics*. <https://doi.org/10.15497/rda00040>

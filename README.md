@@ -56,7 +56,10 @@ The temporary folder keeps copies separate but cannot restrict what the code doe
 | `doctor` | Project tools, requested hook settings and required programs |
 | `check` | Project files, session purposes, package pins and data documentation. With a study plan it also checks input hashes, expected files and the decision record. |
 | `reproduce` | Rebuilds the declared results in a temporary folder and compares each with its reference file. |
-| `archive` | Lists files for review. Add `--output study.zip` to prepare a local copy. |
+| `archive` | Lists files for review. Add `--output study.zip` to prepare a local copy, or `--anonymous` to find names, email addresses and paths that identify the authors before anonymous review. |
+
+`python3 tools/references.py` compares the title and year of each reference in `paper/*.bib` with the record of
+its DOI at doi.org. Only the DOIs leave the computer.
 
 See [Reproduction and replication](skills/linguistics-research/references/replication.md) for the study plan,
 numeric tolerances, access restrictions, archive contents and independent review.
@@ -75,10 +78,13 @@ file access cannot run the local checks.
 
 ## Requirements
 
-The project scripts use Git and the Python standard library (3.9 or later). To reproduce an R study, install R
-and renv. For a Python study, install uv. The data-dict command line tool (`uv tool install data-dict-yaml`) is optional.
+The project scripts use Git and the Python standard library (3.9 or later). Git runs locally, and a GitHub account is
+optional ([Git](skills/linguistics-research/references/git.md)). To reproduce an R study, install R and renv. For a
+Python study, install uv. The data-dict command line tool (`uv tool install data-dict-yaml`) is optional.
 
 ## Installing
+
+None of these routes needs a GitHub account.
 
 ### Claude Code
 
@@ -87,10 +93,12 @@ claude plugin marketplace add mcanzi/linguistics-agents
 claude plugin install linguistics-research@linguistics-agents
 ```
 
-### Codex, Posit Assistant and other tools
+### Copying the skill folder
 
-Copy the skill folder to where the tool reads skills. For Codex and Posit Assistant that is `~/.agents/skills/`,
-for a single project `.agents/skills/` in the project, and for GitHub Copilot `.github/skills/` in the project.
+Copy the skill folder to where the tool reads skills. For Claude Code that is `~/.claude/skills/`, for Codex and
+Posit Assistant `~/.agents/skills/`, for a single project `.agents/skills/` in the project, and for GitHub Copilot
+`.github/skills/` in the project. The folder comes from a clone of the repository or from `linguistics-research.zip`
+of the latest release.
 
 ```sh
 git clone https://github.com/mcanzi/linguistics-agents.git
@@ -115,8 +123,9 @@ cp -R linguistics-agents/skills/linguistics-research ~/.agents/skills/
 | `study.json` | Input provenance, source files, commands and result IDs, added when the analysis is ready |
 | `tools/` | Scripts and settings. The researcher reviews privacy exceptions. |
 
-When model responses become data, use the separate [research instrument workflow](skills/linguistics-research/references/llms.md).
-The [skill](skills/linguistics-research/SKILL.md) links to the methods guides and templates.
+When model responses become data, use the separate [research instrument
+workflow](skills/linguistics-research/references/llms.md). The [skill](skills/linguistics-research/SKILL.md) links to
+the methods guides and templates.
 
 ## Using the skill
 

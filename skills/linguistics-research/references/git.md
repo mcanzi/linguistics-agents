@@ -1,9 +1,10 @@
-# Git and GitHub
+# Git
 
 Git keeps the history of a project. Each commit is a saved state of all its files, with a message that says what
-changed, and every earlier state can be looked at again. GitHub keeps a copy online, for backup and for sharing with
-collaborators, reviewers and readers. Many researchers are new to both. Explain each command the first time it comes
-up, and show the researcher what a commit holds before making it.
+changed, and every earlier state can be looked at again. Git runs on the researcher's computer and needs no account. A
+remote copy on a host such as GitHub, Codeberg or a university GitLab keeps a backup and lets collaborators, reviewers
+and readers see the project. It is optional. Many researchers are new to all of this. Explain each command the first
+time it comes up, and show the researcher what a commit holds before making it.
 
 ## Everyday commands
 
@@ -21,12 +22,12 @@ Positron and RStudio show the same in their Git panes.
 
 ## Commits
 
-A commit holds one change that belongs together, such as a new model, a fixed exclusion rule or a revised
-section, and its message says what changed. Small commits make it easy to find when a result changed and why.
-Record the session purpose and run staging and commit commands separately.
-A hook checks files before a command runs, so it cannot inspect changes staged later in that same command. Commit when the researcher agrees. With active hooks,
-`tools/check_project.py` checks recognised agent commits and reports
-when raw data, large files or possible personal data are staged ([privacy.md](privacy.md)).
+A commit holds one change that belongs together, such as a new model, a fixed exclusion rule or a revised section, and
+its message says what changed. Small commits make it easy to find when a result changed and why. Record the session
+purpose and run staging and commit commands separately. A hook checks files before a command runs, so it cannot inspect
+changes staged later in that same command. Commit when the researcher agrees. With active hooks,
+`tools/check_project.py` checks recognised agent commits and reports when raw data, large files or possible personal
+data are staged ([privacy.md](privacy.md)).
 
 ## What the agent does on its own
 
@@ -38,8 +39,9 @@ do, and the researcher runs it themselves.
 
 ## What stays out of Git
 
-`.gitignore` lists patterns for untracked files that Git normally ignores, including raw data, rendered HTML, package libraries and system files. Check
-`git status` before every commit, and `git diff --staged --stat` for what the commit will hold.
+`.gitignore` lists patterns for untracked files that Git normally ignores, including raw data, rendered HTML, package
+libraries and system files. Check `git status` before every commit, and `git diff --staged --stat` for what the commit
+will hold.
 
 When personal or raw data were committed by mistake, tell the researcher at once. A later commit that deletes the
 file leaves it in the history. If the commit was not pushed, the researcher can undo it with
@@ -47,24 +49,37 @@ file leaves it in the history. If the commit was not pushed, the researcher can 
 follows the data protection procedure of their institution, and removing the data from the history is their
 decision.
 
-## GitHub
+## Remote copies
 
-A new project starts as a private repository and is made public when the researcher decides, often at submission.
-After the researcher agrees, use the GitHub command line tool (`gh`) to create the repository.
+A project without a remote keeps its whole history in its own folder, and only there. Back up that folder like any
+other research data, for example to the institution's storage. `python3 tools/workflow.py doctor` notes when a
+project has no remote.
+
+A remote is a copy of the repository on a server. Ask which host the institution recommends for research. Some
+universities run their own GitLab. A remote starts private and is made public when the researcher decides, often
+at submission. After the researcher agrees, create an empty private repository on the host and connect the
+project to it.
+
+```sh
+git remote add origin https://gitlab.example.org/group/vowel-study.git
+git push -u origin main
+```
+
+On GitHub, the command line tool (`gh`) creates the repository and the remote in one step.
 
 ```sh
 gh repo create vowel-study --private --source . --remote origin
 git push -u origin main
 ```
 
-Collaborators are added under the repository's Settings > Collaborators.
+Each host adds collaborators in the settings of the repository.
 
 ## Large files
 
-Git warns about files over 50 MiB, and GitHub refuses files over 100 MiB. GitHub recommends repositories under
-1 GB, and strongly recommends under 5 GB. Recordings, video and large raw data therefore stay out of Git and go to
-an archive ([data.md](data.md), [fieldwork.md](fieldwork.md)). `tools/config.json` sets the size above which
-`check_project.py` stops a commit (`max_file_mb`, 50 by default).
+Git warns about files over 50 MiB, and GitHub refuses files over 100 MiB. GitHub recommends repositories under 1 GB, and
+strongly recommends under 5 GB. Other hosts set their own limits. Recordings, video and large raw data therefore stay
+out of Git and go to an archive ([data.md](data.md), [fieldwork.md](fieldwork.md)). `tools/config.json` sets the size
+above which `check_project.py` stops a commit (`max_file_mb`, 50 by default).
 
 ## Tags
 
@@ -72,10 +87,10 @@ A tag names a commit, such as the state of the project at submission.
 
 ```sh
 git tag -a submission-1 -m "Submitted to the journal"
-git push origin submission-1
 ```
 
-A GitHub release made from a tag can get a DOI from Zenodo ([reproducibility.md](reproducibility.md)).
+With a remote, `git push origin submission-1` copies the tag there. Zenodo gives a DOI to an uploaded archive of
+the project, or to each release of a GitHub or GitLab repository ([reproducibility.md](reproducibility.md#archiving)).
 
 ## Sources
 

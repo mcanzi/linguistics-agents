@@ -1,8 +1,8 @@
 # How often does an automatic accent rule agree with two simulated coders?
 
-This teaching project uses tobi_agreement from Massimiliano Canzi's simling 0.2.0 (MIT).
-The CSV comes from `write.csv(simling::tobi_agreement, row.names = FALSE)`.
-All observations are simulated. The rule marks the first word of each utterance as accented. Both coders are simulated. No model or external service is needed.
+This teaching project uses tobi_agreement from Massimiliano Canzi's simling 0.2.0 (MIT). The CSV comes from
+`write.csv(simling::tobi_agreement, row.names = FALSE)`. All observations are simulated. The rule marks the first word
+of each utterance as accented. Both coders are simulated. No model or external service is needed.
 
 ## Example conversation
 

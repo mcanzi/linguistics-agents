@@ -16,7 +16,7 @@ import shutil
 from pathlib import Path
 
 from ai_log import write_rows
-from common import (CONFIG, DICTIONARY, HOOKS, LOG, MARK, TOOLS, ProjectError, entry, git, git_root,
+from common import (CONFIG, DICTIONARY, HOOKS, LOG, MARK, TOOLS, ProjectError, entry, from_json, git, git_root,
                     hook_groups, load_config, managed_hook, protect, raw_checks)
 from study import read_plan, study_files
 
@@ -64,10 +64,8 @@ def filled(template, values):
 def merged_hooks(path, harness):
     """The settings file of a harness with this project's hooks in it, keeping every other setting and hook, or
     None when nothing changes. A file that is not valid JSON stops the setup before anything is written."""
-    try:
-        current = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
-    except ValueError as error:
-        raise ProjectError(f"{path} is not valid JSON ({error}): fix it and run again. Nothing was changed.")
+    current = (from_json(path.read_text(encoding="utf-8"), path, ": fix it and run again. Nothing was changed.")
+               if path.is_file() else {})
     if not isinstance(current, dict) or not isinstance(current.get("hooks", {}), dict):
         raise ProjectError(f"{path} does not hold a JSON object with a \"hooks\" object: fix it and run again.")
     wanted = json.loads((ASSETS / "hooks" / f"{harness}.json").read_text(encoding="utf-8"))["hooks"]

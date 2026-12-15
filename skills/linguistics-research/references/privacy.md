@@ -2,9 +2,9 @@
 
 ## What the model provider sees
 
-Treat files, command output and tables that a cloud agent reads as potentially visible to the model provider. What the provider may keep or use depends on the plan and its terms, which the researcher's
-institution may have checked already. Data that the consent form or the ethics approval keeps on the researcher's
-computer stay out of the agent's view.
+Treat files, command output and tables that a cloud agent reads as potentially visible to the model provider. What the
+provider may keep or use depends on the plan and its terms, which the researcher's institution may have checked already.
+Data that the consent form or the ethics approval keeps on the researcher's computer stay out of the agent's view.
 
 Apply the same checks to online transcription, forced alignment and translation services.
 Some archives forbid it outright. PARADISEC, for example, does not allow its data to be uploaded to web-based
@@ -13,7 +13,8 @@ systems unless they assure that they will not keep the data.
 ## What counts as personal data
 
 Under the GDPR, personal data are any information relating to an identified or identifiable person. A person is
-identifiable when someone could identify them by any means reasonably likely to be used. Linguistic studies can contain several forms of personal data.
+identifiable when someone could identify them by any means reasonably likely to be used. Linguistic studies can contain
+several forms of personal data.
 
 - Voice and video recordings can identify speakers.
 - Transcripts and free text answers often name people, places and events.
@@ -25,18 +26,19 @@ Pseudonymised data, where the link to the person is kept separately, are still p
 example, gives researchers pseudonymised Prolific IDs, and Prolific can link each ID to a person. Only data that can
 no longer be linked to anyone by reasonable means are anonymous.
 
-Some data are special categories with stricter rules. Examples include health data (aphasia, stuttering, hearing loss, dementia),
-data revealing ethnic origin, religion or political opinions, and biometric data used to identify a person, such as
-a voiceprint made from a recording for speaker identification. Scientific research can process them with safeguards
-such as pseudonymisation and data minimisation, under the law of the country and the ethics approval.
+Some data are special categories with stricter rules. Examples include health data (aphasia, stuttering, hearing loss,
+dementia), data revealing ethnic origin, religion or political opinions, and biometric data used to identify a person,
+such as a voiceprint made from a recording for speaker identification. Scientific research can process them with
+safeguards such as pseudonymisation and data minimisation, under the law of the country and the ethics approval.
 
 Outside the EU other laws apply. In every case the consent form and the ethics approval set the limits.
 
 ## How projects handle personal data
 
-- `tools/config.json` says whether the raw data hold personal data (`"personal_data": true`). Active hooks flag common attempts
-  to read personal raw files. They cannot control everything a program can read or print. The agent writes code that reads the raw data and
-  prints only results without personal data, and the researcher runs it or lets the agent run it.
+- `tools/config.json` says whether the raw data hold personal data (`"personal_data": true`). Active hooks flag common
+  attempts to read personal raw files. They cannot control everything a program can read or print. The agent writes code
+  that reads the raw data and prints only results without personal data, and the researcher runs it or lets the agent
+  run it.
 - The first script replaces every identifier with a project code (`P01`). The key that links codes to people stays
   outside Git, where the ethics approval says.
 - Derived data keep only what the analysis needs. Drop names, contact details, platform IDs, exact dates and free

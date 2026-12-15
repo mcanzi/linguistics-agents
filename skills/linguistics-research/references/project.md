@@ -6,8 +6,8 @@ A later study that reuses the data is a new project, which reads the archived da
 
 ## Folders
 
-`new_project.py` creates this layout. An existing project that works keeps its own layout. Propose changes to it with the
-researcher, one at a time, and never move raw data without their agreement.
+`new_project.py` creates this layout. An existing project that works keeps its own layout. Propose changes to it with
+the researcher, one at a time, and never move raw data without their agreement.
 
 | Path | Holds |
 |---|---|
@@ -57,8 +57,8 @@ a package or a data source changes.
 ## AGENTS.md
 
 Fill in its Project section with the researcher. Include the question in one or two sentences, the data and whether they
-hold personal data, the main methods and packages, and the people who decide about the analysis. Keep this file short and move details into the README or `decisions.md`. Update it when the methods
-change.
+hold personal data, the main methods and packages, and the people who decide about the analysis. Keep this file short
+and move details into the README or `decisions.md`. Update it when the methods change.
 
 ## decisions.md
 

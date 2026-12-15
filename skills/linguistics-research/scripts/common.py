@@ -13,7 +13,8 @@ import sys
 from datetime import date
 from pathlib import Path, PurePosixPath
 
-TOOLS = ("common.py", "ai_log.py", "check_project.py", "hook.py", "dependencies.py", "dictionary.py", "study.py", "workflow.py")
+TOOLS = ("common.py", "ai_log.py", "check_project.py", "hook.py", "dependencies.py", "dictionary.py", "study.py",
+         "workflow.py", "anonymous.py", "references.py")
 HOOKS = {
     "claude-code": Path(".claude") / "settings.json",
     "codex": Path(".codex") / "hooks.json",
@@ -33,16 +34,23 @@ def today():
     return date.today().isoformat()
 
 
+def from_json(text, name, advice):
+    """The value of a JSON text, or a ProjectError that names the file and says what to do when it is not JSON."""
+    try:
+        return json.loads(text)
+    except ValueError as error:
+        raise ProjectError(f"{name} is not valid JSON ({error}){advice}")
+
+
 def load_config(root):
     """The project's settings from tools/config.json, or a ProjectError naming the file when it is missing or
     broken."""
     path = root / CONFIG
     try:
-        config = json.loads(path.read_text(encoding="utf-8"))
+        text = path.read_text(encoding="utf-8")
     except FileNotFoundError:
         raise ProjectError(f"{path} is missing: run new_project.py of the linguistics-research skill again.")
-    except ValueError as error:
-        raise ProjectError(f"{path} is not valid JSON ({error}): fix it or run new_project.py again.")
+    config = from_json(text, path, ": fix it or run new_project.py again.")
     if not isinstance(config, dict) or not isinstance(config.get("raw"), str):
         raise ProjectError(f"{path} has no \"raw\" folder: run new_project.py again.")
     raw = root / config["raw"]
@@ -82,7 +90,7 @@ def hook_groups(settings, event, path):
 
 
 def field(event, key):
-    """A text value of a hook event, or an empty string when the tool did not send one."""
+    """A text value of a JSON object, such as a hook event or a CSL record, or an empty string when it has none."""
     value = event.get(key)
     return value if isinstance(value, str) else ""
 
@@ -96,6 +104,11 @@ def entry(main):
         sys.exit(str(error))
     except subprocess.CalledProcessError as error:
         sys.exit(f"git failed: {(error.stderr or '').strip() or error}")
+
+
+def has_git(root):
+    """Whether the project folder holds its own Git repository. An archive extracted for review has none."""
+    return (root / ".git").exists()
 
 
 def git(folder, *args):

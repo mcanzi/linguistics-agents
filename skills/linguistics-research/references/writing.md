@@ -4,8 +4,9 @@ Keep the researcher's voice and meaning. Draft or edit only what they ask for an
 
 ## Numbers and results
 
-Generate every result with inline code in Quarto or import tables and values from the analysis ([reproducibility.md](reproducibility.md)). A claim about the results is checked
-against the output of the final models before it goes into the text.
+Generate every result with inline code in Quarto or import tables and values from the analysis
+([reproducibility.md](reproducibility.md)). A claim about the results is checked against the output of the final models
+before it goes into the text.
 
 ## References
 
@@ -16,6 +17,11 @@ a command like this one.
 ```sh
 curl -LH "Accept: application/x-bibtex" https://doi.org/10.5334/joc.10
 ```
+
+`python3 tools/references.py` asks doi.org for the record of each DOI in the `.bib` files of `paper/`, or in the
+BibTeX and CSL JSON files it is given. It reports DOIs that are not registered, titles and years that differ from
+the record, DOIs it could not check and entries without a DOI. Only the DOIs leave the computer. Authors, pages
+and quotations still need the source itself.
 
 Compare the entry with the publisher's page, since the metadata can be incomplete. A source the agent could not
 open is marked as unchecked, and the researcher decides about it. For data citations follow

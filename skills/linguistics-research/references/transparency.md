@@ -40,9 +40,10 @@ or “editing the methods section”. A reader should be able to tell which part
 Journals and conferences set their own rules, and the rules change, so read the current policy of the venue before
 drafting a statement. The policies below illustrate how requirements differ.
 
-- ACL does not accept generative AI tools as authors and holds the authors responsible for all content. Spelling
-  and grammar checks and a few other uses the policy lists need no statement, and the rest are disclosed in the
-  Acknowledgements. Its 2023 policy asks authors to acknowledge coding assistants and the scope of their use, for example in the README.
+- ACL does not accept generative AI tools as authors and holds the authors responsible for all content. Spelling and
+  grammar checks and a few other uses the policy lists need no statement, and the rest are disclosed in the
+  Acknowledgements. Its 2023 policy asks authors to acknowledge coding assistants and the scope of their use, for
+  example in the README.
 - Springer Nature does not accept AI systems as authors. Its AI declaration gives the system used, the purpose of
   its use and the extent of its contribution. AI-generated images are allowed only when their inputs and source
   material can be verified.
@@ -58,10 +59,10 @@ it. Adapt the following example to the actual record.
 
 ## Transcripts
 
-Claude Code stores local transcripts in `~/.claude/projects/`, Codex in `~/.codex/sessions/` and Posit Assistant
-in `~/.posit/assistant/workspaces/`. Transcripts may include personal data from files or command output. They stay private unless the researcher
-decides otherwise. Claude Code deletes transcripts after 30 days by default. A researcher who wants to keep them
-sets `cleanupPeriodDays` in `~/.claude/settings.json` to a larger number.
+Claude Code stores local transcripts in `~/.claude/projects/`, Codex in `~/.codex/sessions/` and Posit Assistant in
+`~/.posit/assistant/workspaces/`. Transcripts may include personal data from files or command output. They stay private
+unless the researcher decides otherwise. Claude Code deletes transcripts after 30 days by default. A researcher who
+wants to keep them sets `cleanupPeriodDays` in `~/.claude/settings.json` to a larger number.
 
 ## What the agent says about its own work
 

@@ -1,8 +1,9 @@
 # How does word frequency predict reaction time?
 
-This teaching project uses lexical_decision from Massimiliano Canzi's simling 0.2.0 (MIT).
-The CSV comes from `write.csv(simling::lexical_decision, row.names = FALSE)`.
-All observations are simulated. P01 is a training participant only for this exercise. Compare the exclusion counts before the estimates. The absolute tolerance of 0.00001 allows small numerical differences in the model table.
+This teaching project uses lexical_decision from Massimiliano Canzi's simling 0.2.0 (MIT). The CSV comes from
+`write.csv(simling::lexical_decision, row.names = FALSE)`. All observations are simulated. P01 is a training participant
+only for this exercise. Compare the exclusion counts before the estimates. The absolute tolerance of 0.00001 allows
+small numerical differences in the model table.
 
 ## Example conversation
 

@@ -3,7 +3,7 @@
 ## Experiment files
 
 The experiment's code, stimulus lists and instructions live in the project, in `experiment/`, so the version that
-collected the data is in git. Tag the commit when data collection starts (`git tag data-collection-1`), and record
+collected the data is in Git. Tag the commit when data collection starts (`git tag data-collection-1`), and record
 any later change to the experiment in `decisions.md`. Stimulus lists, randomisation and counterbalancing are made by
 code with a seed, never by hand. Large stimulus files, such as audio and video, go to the archive with the data.
 
@@ -37,18 +37,18 @@ poorly synchronised with images in every package. A constant lag cancels out whe
 participants. Avoid comparing absolute response times across online participants.
 
 These figures are a best case, with a button box and simple stimuli. A standard keyboard, a monitor's picture mode,
-screen scaling on Windows and heavier stimuli add delays, some of which the software cannot detect, and timing
-changed between versions of the same package. A study that depends on exact timing, such as an EEG study whose triggers must match
-the stimuli, records the versions, tests the timing on its own setup with a photodiode and a microphone or a similar
-device, and reports the test.
+screen scaling on Windows and heavier stimuli add delays, some of which the software cannot detect, and timing changed
+between versions of the same package. A study that depends on exact timing, such as an EEG study whose triggers must
+match the stimuli, records the versions, tests the timing on its own setup with a photodiode and a microphone or a
+similar device, and reports the test.
 
 ## Preregistration
 
-A preregistration is a time-stamped, read-only study plan posted before data collection or analysis. OSF
-Registries has templates, among them the OSF Preregistration, AsPredicted, secondary data, EEG and ERP methods, and
-eye tracking. Researchers can embargo a registration. A preregistration fixes the hypotheses, the sample size and stopping
-rule, the exclusion criteria, the measures and the analysis, including the model, its random effects and the order
-in which they are simplified if the model does not converge (Roettger 2019).
+A preregistration is a time-stamped, read-only study plan posted before data collection or analysis. OSF Registries has
+templates, among them the OSF Preregistration, AsPredicted, secondary data, EEG and ERP methods, and eye tracking.
+Researchers can embargo a registration. A preregistration fixes the hypotheses, the sample size and stopping rule, the
+exclusion criteria, the measures and the analysis, including the model, its random effects and the order in which they
+are simplified if the model does not converge (Roettger 2019).
 
 For each [departure](preregistration.md), record what changed, when and why in `decisions.md`. Include how
 many participants had completed the study when relevant. Report each change in the paper.

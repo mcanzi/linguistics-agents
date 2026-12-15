@@ -41,7 +41,8 @@ uv add pandas praat-parselmouth
 uv run python src/measure_formants.py
 ```
 
-On another computer, run `uv sync --locked` to install the recorded versions. Commit `pyproject.toml` and `uv.lock`, never `.venv/`. `uv.lock` is not edited by hand.
+On another computer, run `uv sync --locked` to install the recorded versions. Commit `pyproject.toml` and `uv.lock`,
+never `.venv/`. `uv.lock` is not edited by hand.
 
 ## Other software
 
@@ -77,10 +78,10 @@ In Python documents the inline form is `` `{python} estimate_ms` ``.
 Save slow model fits with `saveRDS()` in `output/models/` and read them back, but refit whenever their code or data
 change, and refit everything before submission.
 
-Quarto's `freeze` keeps the results of earlier renders. With `execute: freeze: auto` in `_quarto.yml`, a project
-render reruns a document only when its source changes, and the results are kept in `_freeze/`, which is committed.
-Freeze does not detect changes to the data. After the data change, delete `_freeze/` and render again. Rendering a single
-document (`quarto render analysis/02_models.qmd`) always runs its code.
+Quarto's `freeze` keeps the results of earlier renders. With `execute: freeze: auto` in `_quarto.yml`, a project render
+reruns a document only when its source changes, and the results are kept in `_freeze/`, which is committed. Freeze does
+not detect changes to the data. After the data change, delete `_freeze/` and render again. Rendering a single document
+(`quarto render analysis/02_models.qmd`) always runs its code.
 
 ## Session information
 
@@ -94,17 +95,25 @@ results in `study.json` and run `python3 tools/workflow.py reproduce`. Report mi
 
 ## Archiving
 
-Keep the code and the derived data in a repository that gives a DOI. For GitHub repositories, follow these steps.
+Keep the code and the derived data in a repository that gives a DOI. Neither of the two routes needs GitHub.
+
+The first route uploads the project archive. Create it with `python3 tools/workflow.py archive --output study.zip`,
+review it as [replication.md](replication.md#archive-and-review) says, and upload it at <https://zenodo.org> under
+New upload, at the OSF or at a linguistics repository from [data.md](data.md). Zenodo accounts use ORCID, GitHub
+or an email address. A record holds up to 100 files and 50 GB, and its DOI is registered when it is published.
+
+The second route archives releases. Zenodo archives each new release of a connected GitHub or GitLab repository
+and gives it a DOI. For a GitHub repository, follow these steps.
 
 1. Sign in at <https://zenodo.org> with GitHub and authorise Zenodo.
 2. On Zenodo's GitHub page, switch the repository on. It has to be public and have a licence.
 3. Make a GitHub release. Zenodo archives it and gives it a DOI, and a new DOI for each later release.
 
-The OSF is another option. Recordings and documentation data go to the archives in [data.md](data.md) and
-[fieldwork.md](fieldwork.md).
+Recordings and documentation data go to the archives in [data.md](data.md) and [fieldwork.md](fieldwork.md).
 
 At submission, copy `assets/CITATION.cff` into the project root and fill it in. GitHub shows it on the repository
-page and Zenodo uses it for the archived record. The DOI goes under `identifiers`. Code is often licensed under MIT
+page and Zenodo uses it for the archived release. The DOI goes under `identifiers`. Leave out `repository-code`
+when the code is not online. Code is often licensed under MIT
 and data under CC BY 4.0, but the consent forms, the data's sources and the researcher's institution decide.
 
 ## Sources
@@ -115,6 +124,10 @@ and data under CC BY 4.0, but the consent forms, the data's sources and the rese
 - Astral. Working on projects (uv). <https://docs.astral.sh/uv/guides/projects/>
 - Posit. Managing execution (Quarto). <https://quarto.org/docs/projects/code-execution.html>
 - Citation File Format. <https://citation-file-format.github.io/>
+- Zenodo help. Creating a new upload. <https://help.zenodo.org/docs/deposit/create-new-upload/>
+- Zenodo help. Creating an account. <https://help.zenodo.org/docs/get-started/create-an-account/>
+- Zenodo help. Managing your quota. <https://help.zenodo.org/docs/deposit/manage-quota/>
+- Zenodo help. Enabling a repository. <https://help.zenodo.org/docs/vcs/enable-repository/>
 - GitHub Docs. Referencing and citing content.
   <https://docs.github.com/en/repositories/archiving-a-github-repository/referencing-and-citing-content>
 - Wilson, G., Bryan, J., Cranston, K., Kitzes, J., Nederbragt, L., & Teal, T. K. (2017). Good enough practices in

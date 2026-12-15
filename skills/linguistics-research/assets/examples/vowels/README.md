@@ -1,8 +1,8 @@
 # How does vowel duration vary with final consonant voicing?
 
-This teaching project uses vowel_duration from Massimiliano Canzi's simling 0.2.0 (MIT).
-The CSV comes from `write.csv(simling::vowel_duration, row.names = FALSE)`.
-All observations are simulated. The intervals concatenate simulated values in row order. Praat 6.4.67 measured their lengths. Put praat on PATH.
+This teaching project uses vowel_duration from Massimiliano Canzi's simling 0.2.0 (MIT). The CSV comes from
+`write.csv(simling::vowel_duration, row.names = FALSE)`. All observations are simulated. The intervals concatenate
+simulated values in row order. Praat 6.4.67 measured their lengths. Put praat on PATH.
 
 ## Example conversation
 

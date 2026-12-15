@@ -1,7 +1,10 @@
 # linguistics-agents 0.4.0
 
-Development version.
-
+* Added `references.py`, which compares the title and year of each reference with the record of its DOI at doi.org.
+* Added `workflow.py archive --anonymous`, which finds names, email addresses and paths that identify the authors
+  before anonymous review.
+* Noted a project without a Git remote in `workflow.py doctor`.
+* Described projects without GitHub: Git on its own, other hosts and direct uploads to Zenodo.
 * Added `workflow.py preview` to inspect a study from a trusted copy of the skill without running its code.
 * Preserved Windows paths in shell checks and used forward slashes for data dictionary messages.
 * Moved the Python 3.9 job to Ubuntu 24.04, limited test permissions and pinned the actions and CI tools.

@@ -24,7 +24,9 @@ PsychoPy) are in [phonetics.md](phonetics.md), [experiments.md](experiments.md) 
 Git writes a name and an email address into every commit, and they cannot be changed afterwards without rewriting
 the history. Once a repository is public, so are they. A researcher with a GitHub account can use the private
 address GitHub gives them, which has the form `12345678+username@users.noreply.github.com` and is shown under
-GitHub's Settings > Emails once "Keep my email addresses private" is on.
+GitHub's Settings > Emails once "Keep my email addresses private" is on. Without GitHub, use an address the researcher
+is willing to make public, such as the institutional one. It stays on the computer until the history is shared, and
+the zip that `workflow.py archive` makes holds the files without the history.
 
 ```sh
 git config --global user.name "First Last"
@@ -43,7 +45,8 @@ git config --global init.defaultBranch main
 | `AGENTS.md` | each project | the project's question, data, methods and people, and the rules |
 | Hooks | each project, in `.claude/`, `.codex/` or `.posit/` | the log of sessions, and the checks on raw data and commits |
 
-Instructions can drop out of a long session. The host application runs enabled hooks when it receives the corresponding events.
+Instructions can drop out of a long session. The host application runs enabled hooks when it receives the corresponding
+events.
 
 ## User instructions
 
@@ -58,13 +61,14 @@ file exists, add the new parts to it and keep what is there.
 | GitHub Copilot | `~/.copilot/copilot-instructions.md` |
 | Claude.ai, ChatGPT | the personal preferences or custom instructions in the settings |
 
-To install this skill in another tool, follow the [installation instructions](https://github.com/mcanzi/linguistics-agents#installing).
+To install this skill in another tool, follow the [installation
+instructions](https://github.com/mcanzi/linguistics-agents#installing).
 
 ## Memory
 
 Some tools write their own notes about the researcher and their projects and read them in later sessions. A fact
 that exists only there is invisible to collaborators, reviewers and other tools, so put it in `AGENTS.md`,
-`decisions.md` or the README of the project instead.
+`decisions.md` or the README of the project.
 
 - Claude Code keeps an automatic memory for each project in `~/.claude/projects/<project>/memory/`, on by default.
   Turn it off with `/memory`, or with `"autoMemoryEnabled": false` in `~/.claude/settings.json`.

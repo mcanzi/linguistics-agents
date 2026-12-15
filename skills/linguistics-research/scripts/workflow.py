@@ -10,8 +10,9 @@ import zipfile
 from pathlib import Path
 
 import ai_log
+from anonymous import identifying
 from check_project import inspect_files, problems
-from common import (CONFIG, DECISIONS, HOOKS, LOG, ROOT, TOOLS, ProjectError, entry,
+from common import (CONFIG, DECISIONS, HOOKS, LOG, ROOT, TOOLS, ProjectError, entry, git, has_git,
                     hook_groups, inside, load_config, managed_hook, raw_checks)
 from dependencies import dependencies
 from study import PLAN, checksum, difference, local, read_plan, study_files
@@ -42,12 +43,15 @@ def setup_steps(plan):
 
 
 def doctor(config):
-    issues = raw_checks(ROOT, config) if (ROOT / ".git").exists() else []
+    repository = has_git(ROOT)
+    issues = raw_checks(ROOT, config) if repository else []
     print("Python", sys.version.split()[0])
+    if repository and not git(ROOT, "remote").strip():
+        print("No Git remote: the history exists only on this computer. Back up the project folder.")
     for name in TOOLS:
         if not (ROOT / "tools" / name).is_file():
             issues.append(f"Missing tools/{name}. Run new_project.py --update.")
-    harnesses = config.get("harnesses", []) if (ROOT / ".git").exists() else []
+    harnesses = config.get("harnesses", []) if repository else []
     sessions = {row["tool"]: row["date"] for row in ai_log.read_rows(ROOT) if row["session"]}
     if not harnesses:
         print("No hooks requested. Log sessions manually.")
@@ -91,7 +95,7 @@ def doctor(config):
 
 
 def verify(plan, config):
-    repository = (ROOT / ".git").exists()
+    repository = has_git(ROOT)
     issues = problems(ROOT, "all") if repository else []
     sources = plan["files"]
     for name in sources + [x["path"] for x in plan["results"].values()]:
@@ -168,7 +172,7 @@ def reproduce(plan, private):
         return issues
 
 
-def archive(plan, config, destination):
+def archive(plan, config, destination, hide=None):
     names = study_files(plan).union(RECORDS)
     names = sorted(n for n in names if not inside(local(n), ROOT / config["raw"]))
     issues = [f"Missing archive file: {n}" for n in names if not local(n).is_file()]
@@ -180,7 +184,7 @@ def archive(plan, config, destination):
     if destination is None:
         print("Review these files before creating the archive with --output FILE.zip:")
         print("\n".join(names))
-        return []
+        return identifying(names, hide) if hide is not None else []
     with zipfile.ZipFile(destination, "x", compression=zipfile.ZIP_DEFLATED) as package:
         for name in names:
             package.write(local(name), name)
@@ -194,9 +198,19 @@ def main(argv):
     parser.add_argument("folder", nargs="?", type=Path, help="preview a study in another folder without running it")
     parser.add_argument("--output", type=Path, help="create a new local archive after review")
     parser.add_argument("--fingerprint", nargs="+", help="print SHA256 values for project inputs")
+    parser.add_argument("--anonymous", action="store_true",
+                        help="with archive: find names, emails and paths that identify the authors")
+    parser.add_argument("--hide", action="append", default=[], metavar="TEXT",
+                        help="with --anonymous: another name or word to find, such as a co-author or institution")
     args = parser.parse_args(argv)
     if args.folder and args.command != "preview":
         parser.error("Only preview accepts a study folder.")
+    if (args.anonymous or args.hide) and args.command != "archive":
+        parser.error("--anonymous and --hide are for archive only")
+    if args.hide and not args.anonymous:
+        parser.error("--hide needs --anonymous")
+    if args.anonymous and args.output:
+        parser.error("Review the --anonymous report first, then create the archive with --output.")
     if args.fingerprint:
         if args.command != "check" or args.output:
             parser.error("--fingerprint belongs to check")
@@ -224,7 +238,7 @@ def main(argv):
         if not issues and args.command == "reproduce":
             issues = reproduce(plan, config.get("personal_data", True))
         elif not issues and args.command == "archive":
-            issues = archive(plan, config, args.output)
+            issues = archive(plan, config, args.output, args.hide if args.anonymous else None)
     if issues:
         print("\n".join(issues))
         return 1

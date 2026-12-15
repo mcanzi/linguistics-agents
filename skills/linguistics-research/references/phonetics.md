@@ -66,11 +66,11 @@ computer, so check its terms of use and the consent form first.
 
 ## Measures and degrees of freedom
 
-Roettger (2019) describes the choices involved in measuring speech. Choose the acoustic parameter (duration,
-intensity, f0, formants or spectral tilt) and the domain (segment, syllable or rhyme). Decide whether to use the
-mean, minimum, maximum, midpoint value or slope. Specify exclusions for hesitations, creaky voice, unexpected
-phrasing or accents. Record the covariates and any normalisation or smoothing. Each can change the result, and trying several inflates false positives
-([statistics.md](statistics.md)). Fix them before the analysis, in a preregistration or in `decisions.md`, and
+Roettger (2019) describes the choices involved in measuring speech. Choose the acoustic parameter (duration, intensity,
+f0, formants or spectral tilt) and the domain (segment, syllable or rhyme). Decide whether to use the mean, minimum,
+maximum, midpoint value or slope. Specify exclusions for hesitations, creaky voice, unexpected phrasing or accents.
+Record the covariates and any normalisation or smoothing. Each can change the result, and trying several inflates false
+positives ([statistics.md](statistics.md)). Fix them before the analysis, in a preregistration or in `decisions.md`, and
 report the alternatives that were tried.
 
 Trajectories of formants or f0 can be analysed whole with generalised additive mixed models (`mgcv`), with the same

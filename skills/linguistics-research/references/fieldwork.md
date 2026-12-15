@@ -51,8 +51,8 @@ the depositor. Examples are PARADISEC, ELAR, AILLA and The Language Archive. PAR
 - Provide MKV video for the archival master and MP4 for access.
 - Use plain text, PDF, XML or OpenDocument for text, TIFF for images and PDF/A for field notes.
 - Keep ELAN files unchanged and give them the same base name as their media file.
-- Include metadata with ISO 639-3 codes, dates as YYYY-MM-DD, and the role of each person (speaker, consultant, recorder,
-  transcriber, translator).
+- Include metadata with ISO 639-3 codes, dates as YYYY-MM-DD, and the role of each person (speaker, consultant,
+  recorder, transcriber, translator).
 
 Only registered users can access primary records, and the depositor decides who may download files that are not
 open. Cite archived data with the archive's identifier ([data.md](data.md)). Examples in a grammar or a paper cite

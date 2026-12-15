@@ -64,8 +64,8 @@ document and `decisions.md`. In a preregistered study, the plan fixes the order 
 - Compare nested models that differ either in their fixed effects or in their random effects, never in both.
   `anova(fit_reduced, fit_full)` refits them with maximum likelihood, as fixed effects need. Models that differ only
   in their random effects are compared as fitted with REML using `anova(fit_reduced, fit_full, refit = FALSE)`.
-- Report p values of the final model fitted with REML, with Satterthwaite or Kenward-Roger degrees of freedom
-  (`lmerTest`). A t value is not a z value.
+- Report p values of the final model fitted with REML, from the t distribution with Satterthwaite or Kenward-Roger
+  degrees of freedom (`lmerTest`).
 - Planned contrasts and their correction for multiple comparisons (`emmeans`) are decided in advance by the
   researcher.
 
