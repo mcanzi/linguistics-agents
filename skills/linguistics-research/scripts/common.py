@@ -11,7 +11,7 @@ import stat
 import subprocess
 import sys
 from datetime import date
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 TOOLS = ("common.py", "ai_log.py", "check_project.py", "hook.py", "dependencies.py", "dictionary.py", "study.py", "workflow.py")
 HOOKS = {
@@ -23,7 +23,7 @@ MARK = "tools/hook.py"
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = Path("tools") / "config.json"
 LOG = Path("ai_usage.csv")
-DICTIONARY = Path("data") / "data-dict.yaml"
+DICTIONARY = PurePosixPath("data/data-dict.yaml")
 DECISIONS = Path("decisions.md")
 WRITABLE = stat.S_IWUSR | stat.S_IWGRP | stat.S_IWOTH
 

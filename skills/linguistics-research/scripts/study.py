@@ -47,9 +47,9 @@ def strings(value):
     return isinstance(value, list) and value and all(isinstance(x, str) and x.strip() for x in value)
 
 
-def read_plan(config):
+def read_plan(config, root=ROOT):
     try:
-        plan = json.loads((ROOT / PLAN).read_text(encoding="utf-8"), object_pairs_hook=distinct)
+        plan = json.loads(local(PLAN, root).read_text(encoding="utf-8"), object_pairs_hook=distinct)
     except ValueError as error:
         raise ProjectError(f"Fix {PLAN}: {error}")
     if not isinstance(plan, dict) or not strings(plan.get("files")):
@@ -64,13 +64,13 @@ def read_plan(config):
         if not isinstance(info, dict) or not all(isinstance(info.get(k), str) and info[k].strip()
                                                 for k in ("source", "version", "sha256")):
             raise ProjectError(f"{name} needs a source, version or collection date, and sha256.")
-        local(name)
+        local(name, root)
     paths = list(plan["files"])
     for key, result in plan["results"].items():
         if (not key.strip() or not isinstance(result, dict) or not isinstance(result.get("step"), str)
                 or result["step"] not in plan["steps"] or not result.get("path")):
             raise ProjectError(f"Result {key} needs a file path and a step from {PLAN}.")
-        path = local(result["path"])
+        path = local(result["path"], root)
         if "atol" in result:
             tolerance = result["atol"]
             if (path.suffix != ".csv" or type(tolerance) not in (int, float)
@@ -78,7 +78,7 @@ def read_plan(config):
                 raise ProjectError(f"{key} needs a finite nonnegative absolute tolerance for a CSV.")
         paths.append(result["path"])
     for name in paths:
-        if inside(local(name), ROOT / config["raw"]):
+        if inside(local(name, root), root / config["raw"]):
             raise ProjectError("Raw files belong only in inputs.")
     paths.extend(plan["inputs"])
     if len(set(p.casefold() for p in paths)) != len(paths):

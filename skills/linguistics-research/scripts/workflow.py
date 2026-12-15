@@ -1,4 +1,4 @@
-"""Diagnose a project, verify the study plan, reproduce results or prepare a local review archive."""
+"""Preview or check a study, diagnose a project, reproduce results or prepare a local archive."""
 import argparse
 import json
 import os
@@ -30,6 +30,15 @@ for (pkg in lock$Packages) {
     if (packageVersion(pkg$Package) != pkg$Version) stop("Version mismatch for ", pkg$Package)
 }
 """
+
+
+def setup_steps(plan):
+    """Package restoration commands, in the order they run before the study."""
+    if "renv.lock" in plan["files"]:
+        yield "renv restore", ["Rscript", "--vanilla", "-e", RESTORE]
+    if "uv.lock" in plan["files"]:
+        command = ["uv", "sync", "--locked"]
+        yield " ".join(command), command
 
 
 def doctor(config):
@@ -64,10 +73,7 @@ def doctor(config):
         files = plan["files"]
         issues.extend(dependencies(ROOT, files, study=True))
         programs = {args[0] for args in plan["steps"].values()} - {"python", "python3"}
-        if "renv.lock" in files:
-            programs.add("Rscript")
-        if "uv.lock" in files:
-            programs.add("uv")
+        programs.update(command[0] for _, command in setup_steps(plan))
     else:
         print("No study.json yet. Add one before reproducing results.")
         language = config.get("language")
@@ -129,19 +135,21 @@ def reproduce(plan, private):
         env = os.environ.copy()
         for key in ("PYTHONPATH", "VIRTUAL_ENV", "RENV_PROJECT", "UV_PROJECT_ENVIRONMENT"):
             env.pop(key, None)
-        if "renv.lock" in plan["files"]:
-            env["RENV_PATHS_SANDBOX"] = str(folder / "renv/sandbox")
-            env["RENV_CONFIG_CACHE_ENABLED"] = "FALSE"
-            run_step(["Rscript", "--vanilla", "-e", RESTORE], folder, env, "renv restore", private)
-            profile = folder / ".reproduce.Rprofile"
-            profile.write_text('renv::load(project = Sys.getenv("STUDY_ROOT"), quiet = TRUE)\n', encoding="utf-8")
-            env.update(R_PROFILE_USER=str(profile), STUDY_ROOT=str(folder))
-        if "uv.lock" in plan["files"]:
-            run_step(["uv", "sync", "--locked"], folder, env, "uv sync", private)
-            bin_dir = folder / ".venv" / ("Scripts" if os.name == "nt" else "bin")
-            env["PATH"] = str(bin_dir) + os.pathsep + env["PATH"]
-            env["VIRTUAL_ENV"] = str(bin_dir.parent)
-            env["QUARTO_PYTHON"] = str(bin_dir / ("python.exe" if os.name == "nt" else "python"))
+        for label, command in setup_steps(plan):
+            restoring_r = command[0] == "Rscript"
+            if restoring_r:
+                env["RENV_PATHS_SANDBOX"] = str(folder / "renv/sandbox")
+                env["RENV_CONFIG_CACHE_ENABLED"] = "FALSE"
+            run_step(command, folder, env, label, private)
+            if restoring_r:
+                profile = folder / ".reproduce.Rprofile"
+                profile.write_text('renv::load(project = Sys.getenv("STUDY_ROOT"), quiet = TRUE)\n', encoding="utf-8")
+                env.update(R_PROFILE_USER=str(profile), STUDY_ROOT=str(folder))
+            else:
+                bin_dir = folder / ".venv" / ("Scripts" if os.name == "nt" else "bin")
+                env["PATH"] = str(bin_dir) + os.pathsep + env["PATH"]
+                env["VIRTUAL_ENV"] = str(bin_dir.parent)
+                env["QUARTO_PYTHON"] = str(bin_dir / ("python.exe" if os.name == "nt" else "python"))
         for step, args in plan["steps"].items():
             if args[0] in ("python", "python3") and "uv.lock" in plan["files"]:
                 args = [env["QUARTO_PYTHON"], *args[1:]]
@@ -182,10 +190,13 @@ def archive(plan, config, destination):
 
 def main(argv):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["doctor", "check", "reproduce", "archive"])
+    parser.add_argument("command", choices=["preview", "doctor", "check", "reproduce", "archive"])
+    parser.add_argument("folder", nargs="?", type=Path, help="preview a study in another folder without running it")
     parser.add_argument("--output", type=Path, help="create a new local archive after review")
     parser.add_argument("--fingerprint", nargs="+", help="print SHA256 values for project inputs")
     args = parser.parse_args(argv)
+    if args.folder and args.command != "preview":
+        parser.error("Only preview accepts a study folder.")
     if args.fingerprint:
         if args.command != "check" or args.output:
             parser.error("--fingerprint belongs to check")
@@ -194,6 +205,13 @@ def main(argv):
         return 0
     if args.output and args.command != "archive":
         parser.error("--output is for archive only")
+    if args.command == "preview":
+        root = args.folder.expanduser().resolve() if args.folder else ROOT
+        plan = read_plan(load_config(root), root)
+        print(json.dumps({"files": plan["files"], "inputs": list(plan["inputs"]),
+                          "setup": [label for label, _ in setup_steps(plan)],
+                          "steps": plan["steps"], "results": plan["results"]}, indent=2))
+        return 0
     config = load_config(ROOT)
     if args.command == "doctor":
         issues = doctor(config)

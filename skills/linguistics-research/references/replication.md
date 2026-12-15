@@ -29,9 +29,11 @@ only after agreement.
 
 ## Run and compare
 
-1. Inspect the code and commands first. They run with the privileges of the current user. A temporary folder
-   isolates the files copied for the analysis but cannot confine code. For confidential data, let the researcher
-   run the workflow locally and share a reviewed report.
+1. From a trusted copy of the skill, run `python3 scripts/workflow.py preview FOLDER` with the study folder.
+   The preview reads the settings and plan without running the project's tools or opening the input data.
+   Inspect the package sources, commands, scripts and hooks before trusting the project. They run with your
+   permissions even in a temporary folder. For confidential studies, have the researcher preview and run
+   the workflow locally and share a reviewed report. File names and command arguments can identify people.
 2. Run `python3 tools/workflow.py doctor`. Install missing programs. Use the R version in the lock. The doctor
    checks hook configuration. Confirm activation separately in the host application.
 3. Run `python3 tools/workflow.py check`. Without a study plan this checks project files only. A complete plan

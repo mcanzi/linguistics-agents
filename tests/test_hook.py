@@ -102,6 +102,12 @@ class RawDataTest(HookCase):
                         "cd data && rm raw/speakers.csv"):
             self.assertRefused("claude-code", shell(command))
 
+    def test_native_paths_in_shell_commands(self):
+        relative = self.raw.relative_to(self.root)
+        self.assertRefused("claude-code", shell(f"cat {relative}"))
+        self.assertRefused("codex", shell(f'cat "{self.raw.parent / "speaker list.csv"}"'))
+        self.assertRefused("claude-code", shell(f"cat {relative.name}"), False)
+
 
 class ToolsTest(HookCase):
     def test_changes_to_tools_are_refused(self):
@@ -238,6 +244,7 @@ class CommitTest(HookCase):
         other.mkdir()
         git(other, self.env, "init", "-q")
         self.assertEqual(self.commit(f"git -C {other} commit -m x").returncode, 0)
+        self.assertIn("is raw data", self.commit(f"git -C {self.root} commit -m x").stderr)
 
 
 class StopTest(unittest.TestCase):

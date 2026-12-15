@@ -18,7 +18,7 @@ from pathlib import Path
 from ai_log import write_rows
 from common import (CONFIG, DICTIONARY, HOOKS, LOG, MARK, TOOLS, ProjectError, entry, git, git_root,
                     hook_groups, load_config, managed_hook, protect, raw_checks)
-from study import PLAN, study_files
+from study import read_plan, study_files
 
 SKILL = Path(__file__).resolve().parents[1]
 ASSETS = SKILL / "assets"
@@ -202,7 +202,7 @@ def main(argv):
         if root.exists() or args.update or git_root(parent):
             raise ProjectError("Choose a new example folder outside any repository, without --update.")
         example = EXAMPLES / args.example
-        plan = json.loads((example / PLAN).read_text(encoding="utf-8"))
+        plan = read_plan({"raw": RAW}, example)
         root.mkdir(parents=True)
         for name in study_files(plan).union({"LICENSE"}):
             (root / name).parent.mkdir(parents=True, exist_ok=True)

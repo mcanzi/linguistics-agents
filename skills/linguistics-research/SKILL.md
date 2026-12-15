@@ -43,6 +43,8 @@ you use them. Before installing software or changing many files, explain what th
 ## Where you are working
 
 - With file and terminal access, use `scripts/` beside this file.
+- For a study from someone else, follow [the review steps](references/replication.md#run-and-compare)
+  before trusting its hooks or running its code.
 - In a chat without file access, give the researcher complete files to
   download, say where each one goes and how to run it, and ask the researcher for its output. Never predict what code
   prints. End each answer that wrote code or analysed data with a line for `ai_usage.csv`, in the order

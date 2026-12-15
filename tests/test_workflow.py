@@ -5,7 +5,7 @@ import sys
 import zipfile
 import unittest
 
-from tests.helpers import NEW_PROJECT, hook, project, run, write
+from tests.helpers import NEW_PROJECT, SKILL, hook, project, run, snapshot, write
 
 
 class WorkflowTest(unittest.TestCase):
@@ -72,6 +72,32 @@ class WorkflowTest(unittest.TestCase):
 
     def save(self):
         write(self.root / "study.json", json.dumps(self.plan))
+
+    def test_preview_from_a_trusted_copy_needs_no_data_or_project_programs(self):
+        self.study()
+        (self.root / "data/raw/input.txt").rename(self.root / "withheld.txt")
+        self.plan["steps"]["calculate"].append("argument with spaces")
+        self.save()
+        write(self.root / "tools/workflow.py", "raise SystemExit(7)")
+        before = snapshot(self.root)
+        for _ in range(2):
+            done = run([SKILL / "scripts/workflow.py", "preview", self.root], dict(self.env, PATH=""))
+            self.assertEqual(done.returncode, 0, done.stderr)
+            preview = json.loads(done.stdout)
+            self.assertEqual(preview["steps"], self.plan["steps"])
+            self.assertEqual(preview["inputs"], ["data/raw/input.txt"])
+            self.assertEqual(preview["results"], self.plan["results"])
+            self.assertEqual(snapshot(self.root), before)
+
+    def test_preview_rejects_broken_plans_and_wrong_options(self):
+        self.study()
+        self.assertNotEqual(self.command("check", self.root).returncode, 0)
+        self.assertNotEqual(self.command("preview", "--output", "result.zip").returncode, 0)
+        self.plan["steps"]["calculate"] = []
+        self.save()
+        done = self.command("preview")
+        self.assertIn("needs a command", done.stderr)
+        self.assertEqual(done.stdout, "")
 
     def test_rebuild_isolated_and_tolerance(self):
         self.study()
@@ -141,6 +167,12 @@ class ExampleTest(unittest.TestCase):
     def test_simling_projects(self):
         for name in ("corpus", "experiment", "vowels"):
             root, env = project(self, "--example", name)
+            preview = run(["tools/workflow.py", "preview"], env, cwd=root)
+            self.assertEqual(preview.returncode, 0, preview.stderr)
+            plan = json.loads(preview.stdout)
+            self.assertEqual(plan["setup"], ["uv sync --locked" if name == "corpus" else "renv restore"])
+            if name == "vowels":
+                self.assertEqual(list(plan["steps"]), ["boundaries", "measure", "summarise"])
             done = run(["tools/workflow.py", "check"], env, cwd=root)
             self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
             again = run([NEW_PROJECT, root, "--example", name], env)

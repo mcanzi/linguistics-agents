@@ -2,6 +2,9 @@
 
 Development version.
 
+* Added `workflow.py preview` to inspect a study from a trusted copy of the skill without running its code.
+* Preserved Windows paths in shell checks and used forward slashes for data dictionary messages.
+* Moved the Python 3.9 job to Ubuntu 24.04, limited test permissions and pinned the actions and CI tools.
 * Added project diagnostics, input checksums, independent reruns and local archive review.
 * Added three worked simling studies with reference outputs.
 * Added workflows for research decisions, model outputs as data, multilingual and qualitative research,

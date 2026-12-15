@@ -51,9 +51,10 @@ TOOLS_UNCHANGED = ("tools/ holds the checks and settings of the project, and the
 
 
 def words(command):
-    """The simple commands in a shell command line, each as a list of words. Quotes are read as the shell reads
-    them. Reject incomplete commands so the researcher can correct them."""
+    """Split simple commands, keeping Windows path separators and rejecting incomplete quotes."""
     lexer = shlex.shlex(command, posix=True, punctuation_chars="();<>|&\n")
+    if os.name == "nt":
+        lexer.escape = ""
     lexer.whitespace = " \t\r"
     lexer.whitespace_split = True
     tokens = list(lexer)

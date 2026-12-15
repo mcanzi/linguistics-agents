@@ -22,6 +22,7 @@ From the repository root, choose a new folder outside any Git repository.
 ```sh
 python3 skills/linguistics-research/scripts/new_project.py ../accent-study --example corpus
 cd ../accent-study
+python3 tools/workflow.py preview
 python3 tools/workflow.py doctor
 python3 tools/workflow.py check
 python3 tools/workflow.py reproduce
@@ -35,10 +36,23 @@ more often with each other than either agrees with the rule. In a disposable cop
 
 The researcher decides how to select data, analyse them and handle departures from the registration. The agent
 records those decisions and writes code that generates the reported results. Ask it to prepare `study.json`
-from the commands, inputs and outputs of a completed analysis. Review the commands before running them.
+from the commands, inputs and outputs of a completed analysis.
+
+For a study someone sent you, start from a trusted copy of this repository. Replace `../study` with the
+folder containing their `study.json` and `tools/config.json`.
+
+```sh
+python3 skills/linguistics-research/scripts/workflow.py preview ../study
+```
+
+The preview shows the files, package setup, command arguments in order and expected results. It works even
+when the data are withheld. Review it locally because file names and arguments may be sensitive. Inspect the
+scripts, hooks and package sources before trusting the project. Reproduction runs code with your permissions.
+The temporary folder keeps copies separate but cannot restrict what the code does.
 
 | Command after `python3 tools/workflow.py` | What it checks |
 |---|---|
+| `preview` | Reads the plan and settings without running study commands, restoring packages or opening input data. |
 | `doctor` | Project tools, requested hook settings and required programs |
 | `check` | Project files, session purposes, package pins and data documentation. With a study plan it also checks input hashes, expected files and the decision record. |
 | `reproduce` | Rebuilds the declared results in a temporary folder and compares each with its reference file. |
