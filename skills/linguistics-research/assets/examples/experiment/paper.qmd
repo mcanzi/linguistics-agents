@@ -1,0 +1,49 @@
+---
+title: "Word frequency and lexical decision time"
+format: gfm
+execute:
+  echo: false
+---
+
+```{r}
+trials <- read.csv("data/lexical_decision.csv")
+sample_size <- function(x) {
+  c(observations = nrow(x), participants = length(unique(x$participant)), items = length(unique(x$word)))
+}
+kept <- subset(trials, participant != "P01")
+remaining <- sample_size(kept)
+excluded <- sample_size(trials) - remaining
+write.csv(data.frame(rule = "training", t(excluded)), "output/exclusions.csv", row.names = FALSE)
+fit <- lme4::lmer(log(rt) ~ freq_c + (1 + freq_c | participant) + (1 | word), data = kept)
+stopifnot(!lme4::isSingular(fit), is.null(fit@optinfo$conv$lme4$messages))
+estimates <- coef(summary(fit))
+write.csv(estimates, "output/frequency.csv")
+change <- 100 * expm1(lme4::fixef(fit)["freq_c"])
+```
+
+Do simulated participants respond faster to more frequent words? For this exercise we
+designated P01 as a training participant and excluded `r excluded["observations"]` trials.
+The remaining `r remaining["observations"]` responses came from `r remaining["participants"]`
+participants who each saw `r remaining["items"]` words.
+
+We fitted one model by restricted maximum likelihood with lme4
+`r as.character(packageVersion("lme4"))` in R `r getRversion()`.
+Intercepts varied by participant and word. Frequency varied within participants,
+so its slope could also vary by participant.
+
+`log(rt) ~ freq_c + (1 + freq_c | participant) + (1 | word)`
+
+```{r}
+knitr::kable(estimates, digits = 4)
+effects <- as.data.frame(lme4::VarCorr(fit))
+effects$term <- ifelse(is.na(effects$var2), effects$var1, paste(effects$var1, effects$var2, sep = " and "))
+effects$term[effects$grp == "Residual"] <- "Residual"
+knitr::kable(data.frame(Group = effects$grp, Term = effects$term,
+                        Statistic = ifelse(is.na(effects$var2), "SD", "Correlation"), Value = effects$sdcor),
+             digits = 4)
+```
+
+The restricted log likelihood was `r round(as.numeric(logLik(fit)), 2)`.
+At zero random effects, a tenfold increase in word frequency corresponded to a
+`r sprintf("%.2f", abs(change))`% `r if (change < 0) "decrease" else "increase"` in predicted reaction time.
+We checked convergence and singularity. The exercise did not include residual diagnostics or a population test.

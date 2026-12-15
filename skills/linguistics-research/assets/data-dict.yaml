@@ -1,0 +1,31 @@
+$version: 0.1.0
+$learn_more: https://data-dict.tidyverse.org/
+name: {{name}}
+label: {{title}}
+description: The derived data of this project. Each table in data/ has an entry under tables.
+tables: []
+
+# Replace `tables: []` with one entry for each table in data/, named after its file:
+#
+# tables:
+#   - name: formants
+#     label: Formant measurements
+#     description: One row per vowel token, measured at the vowel midpoint.
+#     columns:
+#       - name: speaker
+#         label: Speaker code
+#         type: string
+#         examples: [S01, S02, S03]
+#       - name: vowel
+#         type: enum
+#         values: {i: close front, a: open, u: close back}
+#       - name: f1_hz
+#         type: number(quantity)
+#         units: Hz
+#         range: [150, 1200]
+#
+# Types: string, number, number(id), number(ordinal), number(quantity), enum, boolean, date, datetime.
+# string, number and number(id) columns need examples; enum columns need values; number(ordinal),
+# number(quantity), date and datetime columns need a range. A column that holds personal data gets
+# `display: restricted` and made-up examples. Ask the researcher what each column means; never guess.
+# The full format: `data-dict spec`, or https://data-dict.tidyverse.org/

@@ -1,0 +1,26 @@
+$version: 0.1.0
+$learn_more: https://data-dict.tidyverse.org/
+name: experiment
+tables:
+  - name: lexical_decision
+    columns:
+      - name: participant
+        label: Participant code
+        type: string
+        examples: ["P01", "P02", "P03"]
+      - name: word
+        label: Word code
+        type: string
+        examples: ["w01", "w02", "w03"]
+      - name: log_freq
+        label: Base ten logarithm of word frequency
+        type: number
+        examples: [3.61, 5.95, 1.32]
+      - name: freq_c
+        label: Log frequency centred across words
+        type: number
+        examples: [-0.16925, 2.17075, -2.45925]
+      - name: rt
+        label: Response time in milliseconds
+        type: number
+        examples: [655.0, 529.0, 722.0]

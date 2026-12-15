@@ -1,0 +1,38 @@
+$version: 0.1.0
+$learn_more: https://data-dict.tidyverse.org/
+name: corpus
+tables:
+  - name: tobi_agreement
+    columns:
+      - name: utterance
+        label: Utterance code
+        type: string
+        examples: ["U01", "U02", "U03"]
+      - name: style
+        label: Speaking style
+        type: string
+        examples: ["read", "spontaneous"]
+      - name: word
+        label: Word code
+        type: string
+        examples: ["U01_w01", "U01_w02", "U01_w03"]
+      - name: position
+        label: Word position from one
+        type: number
+        examples: [1.0, 2.0, 3.0]
+      - name: accent_1
+        label: Accent by coder 1
+        type: string
+        examples: ["L*", "none", "L*+H"]
+      - name: accent_2
+        label: Accent by coder 2
+        type: string
+        examples: ["none", "L*", "L+H*"]
+      - name: boundary_1
+        label: Boundary by coder 1
+        type: string
+        examples: ["none", "intermediate", "intonation phrase"]
+      - name: boundary_2
+        label: Boundary by coder 2
+        type: string
+        examples: ["none", "intermediate", "intonation phrase"]

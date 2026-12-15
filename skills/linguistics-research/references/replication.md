@@ -1,0 +1,85 @@
+# Reproduction and replication
+
+Ask whether the researcher wants to reproduce the original analysis, reanalyse the same observations with
+different choices, or repeat the study with new observations. Preserve the original specification in all three
+cases. Give new analyses and replications their own result IDs. For new observations, start a separate project
+and record changes to the population, instruments and procedure.
+
+## Describe the computation
+
+Save `study.json` at the project root. Use [the corpus study](../assets/examples/corpus/study.json)
+as a working example. The agent drafts the plan from the actual commands and recorded results. The researcher
+checks the data source, decisions, tolerances and sharing permissions.
+
+| Field | Contents |
+|---|---|
+| `files` | Each source file, configuration file, bibliography and package lock needed to run the study. Include `renv.lock` for R and both `pyproject.toml` and `uv.lock` for Python. |
+| `inputs` | Each input path with `source`, `version` (release or collection date) and `sha256`. Use a stable archive identifier when available. |
+| `steps` | A named command per step, in execution order. Each command is a JSON array with one string per argument, such as `["quarto", "render", "paper.qmd"]`. |
+| `results` | One entry per result ID with `path` and the producing `step`. Group values from one file under one ID and identify rows and columns in the manuscript or registration. |
+
+Use relative paths and forward slashes. List each file once. Keep intermediate results, cached fits, package
+libraries and frozen renders out of the sources. Save the reference outputs after the researcher verifies them.
+Declare figures as results if they should be compared. A file outside the result list receives no comparison.
+
+Run `python3 tools/workflow.py check --fingerprint data/example.csv` to calculate an input checksum.
+For restricted inputs the researcher runs this locally with neutral file names. Keep the identity key separate.
+When data change, investigate the difference. Update the version, reason, checksum and affected results together
+only after agreement.
+
+## Run and compare
+
+1. Inspect the code and commands first. They run with the privileges of the current user. A temporary folder
+   isolates the files copied for the analysis but cannot confine code. For confidential data, let the researcher
+   run the workflow locally and share a reviewed report.
+2. Run `python3 tools/workflow.py doctor`. Install missing programs. Use the R version in the lock. The doctor
+   checks hook configuration. Confirm activation separately in the host application.
+3. Run `python3 tools/workflow.py check`. Without a study plan this checks project files only. A complete plan
+   needs the listed inputs, reference outputs and a record of analytic decisions.
+4. Run `python3 tools/workflow.py reproduce`. The workflow copies sources and inputs to a new temporary directory,
+   restores R packages from available libraries and the lock using renv, and creates a Python environment with
+   `uv sync --locked` for Python studies. Use `Rscript` with normal profile loading and `python` for scripts.
+   Keep external software versions in the README. Those programs must be installed separately.
+5. Check every reported difference. Failed steps and missing, empty or changed results return a nonzero exit
+   status. The command leaves the originals untouched by the comparison. It discards the temporary copy.
+   In personal data mode subprocess output is withheld. Diagnose the named step locally.
+
+Files must match byte for byte by default. For numeric CSVs the researcher may specify an absolute tolerance
+such as `"atol": 0.00001` on the result. Document the reason and unit. The tolerance applies to every numeric cell after
+the header. Keep identifiers that require exact matching in a separate result or use exact comparison.
+Headers, row order and other text must match. For figures whose bytes vary, check the plotting data separately
+and record the visual review. Report any remaining differences.
+
+## Archive and review
+
+Run `python3 tools/workflow.py archive` to inspect the proposed list. Supply `LICENSE` and the project's
+README. Review the decision log, AI log, settings, dictionary, input names and every file listed in the plan.
+Anything outside the configured raw folder listed as an input is included. Only add shareable material.
+The plan itself is included, so use neutral identifiers. Include approved registration and instrument records
+in `files`. Record access instructions for omitted data. Resolve missing consent or licensing before sharing.
+
+Run `python3 tools/workflow.py archive --output study.zip` to create a new local file. No upload takes place.
+Extract it elsewhere and repeat the reproduction command. For restricted studies the authorised researcher
+supplies the omitted inputs. Provide a separate simulated example with its own checksums and expected results.
+State exactly which run reproduced the findings and which only tested the code.
+
+## Collaboration
+
+- When joining, note the commit or archive version. Follow the README in a fresh directory before changing
+  anything. Ask who approves decisions. Record missing dependencies, inaccessible inputs and mismatches.
+- For handover, give the next person the exact version, last successful command, result IDs, unresolved
+  decisions and who can grant access. Keep research context in project files.
+- For independent review, reproduce first. Check each published claim against the relevant output, exclusions,
+  registration and code. Record discrepancies before trying alternative models.
+- For anonymous review, prepare a separate permitted copy. Review document properties, paths, acknowledgements,
+  metadata, log identifiers, links and licences. Preserve required attribution. Recheck the extracted copy.
+- For revisions, link each reviewer request to the agreed change, affected result IDs and previous values.
+  Preserve the submitted version and rerun affected analyses before comparing the two manuscripts.
+
+## Independent usability trial
+
+Ask a linguist unfamiliar with the project to install the skill and complete a simulated study. Have a second
+person reproduce the archive on a different computer. Record operating system, tool versions, steps requiring
+help and any mismatch. Have each person change one reference value in a disposable copy and locate the failed
+comparison. Record whether they can distinguish a successful execution from a matched result. Resolve failures
+and repeat the trial before describing the workflow as independently validated.

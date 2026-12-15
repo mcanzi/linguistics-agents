@@ -1,0 +1,35 @@
+{
+  "files": [
+    "paper.qmd",
+    "renv.lock"
+  ],
+  "inputs": {
+    "data/lexical_decision.csv": {
+      "source": "simling::lexical_decision",
+      "version": "0.2.0",
+      "sha256": "33f03248883aecc357c764ace99f6094be7bc96a304199cfe82dbb9281bcb22f"
+    }
+  },
+  "steps": {
+    "model": [
+      "quarto",
+      "render",
+      "paper.qmd"
+    ]
+  },
+  "results": {
+    "removed": {
+      "path": "output/exclusions.csv",
+      "step": "model"
+    },
+    "slope": {
+      "path": "output/frequency.csv",
+      "step": "model",
+      "atol": 1e-05
+    },
+    "paper": {
+      "path": "paper.md",
+      "step": "model"
+    }
+  }
+}

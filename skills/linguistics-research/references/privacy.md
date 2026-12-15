@@ -1,0 +1,81 @@
+# Personal data
+
+## What the model provider sees
+
+Treat files, command output and tables that a cloud agent reads as potentially visible to the model provider. What the provider may keep or use depends on the plan and its terms, which the researcher's
+institution may have checked already. Data that the consent form or the ethics approval keeps on the researcher's
+computer stay out of the agent's view.
+
+Apply the same checks to online transcription, forced alignment and translation services.
+Some archives forbid it outright. PARADISEC, for example, does not allow its data to be uploaded to web-based
+systems unless they assure that they will not keep the data.
+
+## What counts as personal data
+
+Under the GDPR, personal data are any information relating to an identified or identifiable person. A person is
+identifiable when someone could identify them by any means reasonably likely to be used. Linguistic studies can contain several forms of personal data.
+
+- Voice and video recordings can identify speakers.
+- Transcripts and free text answers often name people, places and events.
+- Recruitment platforms issue participant IDs, such as Prolific IDs.
+- Check names, contact details, IP addresses, dates of birth and session dates and locations.
+- Age, village, occupation and family details together may identify someone in a small community.
+
+Pseudonymised data, where the link to the person is kept separately, are still personal data. Prolific, for
+example, gives researchers pseudonymised Prolific IDs, and Prolific can link each ID to a person. Only data that can
+no longer be linked to anyone by reasonable means are anonymous.
+
+Some data are special categories with stricter rules. Examples include health data (aphasia, stuttering, hearing loss, dementia),
+data revealing ethnic origin, religion or political opinions, and biometric data used to identify a person, such as
+a voiceprint made from a recording for speaker identification. Scientific research can process them with safeguards
+such as pseudonymisation and data minimisation, under the law of the country and the ethics approval.
+
+Outside the EU other laws apply. In every case the consent form and the ethics approval set the limits.
+
+## How projects handle personal data
+
+- `tools/config.json` says whether the raw data hold personal data (`"personal_data": true`). Active hooks flag common attempts
+  to read personal raw files. They cannot control everything a program can read or print. The agent writes code that reads the raw data and
+  prints only results without personal data, and the researcher runs it or lets the agent run it.
+- The first script replaces every identifier with a project code (`P01`). The key that links codes to people stays
+  outside Git, where the ethics approval says.
+- Derived data keep only what the analysis needs. Drop names, contact details, platform IDs, exact dates and free
+  text that is not analysed.
+- `check_project.py` stops a commit when a table has a column whose name suggests personal data (`name`, `email`,
+  `prolific_id`, `ip_address`, `date_of_birth` and similar), and, when the raw data hold personal data, any
+  recording. When the researcher has checked a file and it holds no personal data (a `name` column with the names
+  of stimuli), they add a pattern for it to `"reviewed"` in `tools/config.json`, such as `"data/stimuli*.csv"`.
+  Only the researcher can approve exceptions. The hooks flag direct changes to `tools/`.
+- A table that has to keep a personal column describes it with `display: restricted` in `data/data-dict.yaml`
+  ([data.md](data.md)).
+
+## Recordings and transcripts
+
+A voice can identify the speaker even after someone removes names from the transcript.
+Data can be shared only when the participants agreed, so the consent form asks for it before anything is
+recorded (Bochynska et al. 2023). Recordings are shared only as the consent form allows, often through an archive
+with access conditions
+([fieldwork.md](fieldwork.md)). Transcripts are anonymised by a person who reads them, with a list of what was
+replaced. An agent may help only when the transcripts may be sent to its provider.
+
+## Recruitment platforms
+
+Prolific asks researchers not to collect personally identifiable information without its written approval, not to
+try to identify participants, and to contact them only through Prolific. Researchers remain responsible for data
+protection. Replace Prolific IDs with project codes in the first script, and keep the raw export in `data/raw/`.
+
+## Local models
+
+Posit Assistant can use local models through Ollama or LM Studio. Check whether the whole workflow stays on
+the computer, including any external tools. Review the model's output before using it.
+
+## Sources
+
+- Regulation (EU) 2016/679 (General Data Protection Regulation), Article 4 (definitions), Article 9 (special
+  categories), Article 89 (safeguards for research) and Recital 26. <https://gdpr-info.eu/>
+- Prolific researcher help. Participant verification and identifiers; Can I ask participants for their personal
+  information? <https://researcher-help.prolific.com/>
+- PARADISEC. Access conditions. <https://www.paradisec.org.au/deposit/access-conditions/>
+- Bochynska, A., Keeble, L., Halfacre, C., Casillas, J. V., Champagne, I.-A., Chen, K., Röthlisberger, M.,
+  Buchanan, E. M., & Roettger, T. B. (2023). Reproducible research practices and transparency across linguistics.
+  *Glossa Psycholinguistics*, 2(1), 18. <https://doi.org/10.5070/G6011239>

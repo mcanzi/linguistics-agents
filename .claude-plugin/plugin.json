@@ -1,0 +1,13 @@
+{
+  "name": "linguistics-research",
+  "version": "0.4.0",
+  "description": "Sets up coding agents and research projects for reproducible, transparent research in linguistics: project layout, git, package versions, a log of AI use, protected raw and personal data, data dictionaries, and guidance on statistics, papers, phonetics, experiments, fieldwork and typology.",
+  "author": {
+    "name": "Massimiliano Canzi",
+    "url": "https://github.com/mcanzi"
+  },
+  "homepage": "https://github.com/mcanzi/linguistics-agents",
+  "repository": "https://github.com/mcanzi/linguistics-agents",
+  "license": "MIT",
+  "keywords": ["linguistics", "reproducibility", "research", "phonetics", "fieldwork", "psycholinguistics"]
+}

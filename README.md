@@ -1,0 +1,150 @@
+# linguistics-agents <img src=".claude-plugin/icon.png" align="right" height="139" alt="linguistics-agents logo, three sifakas at a desk with a book and a laptop showing a waveform, with baobabs under the night sky" />
+
+Linguistics Agents helps linguists document a study and check whether someone else can reproduce its results.
+The linguistics-research skill guides the agent. Each project includes scripts that collaborators can run
+without an agent or an AI account.
+
+## Try a study
+
+Ask the agent, “Walk me through the simling corpus example. Explain how the rule labels a word, then reproduce
+the paper and show me what changes if a count is wrong.”
+
+| Example | Research question | Software used here |
+|---|---|---|
+| [corpus](skills/linguistics-research/assets/examples/corpus/README.md) | How often does a rule agree with two simulated pitch accent annotators? | Python and uv |
+| [experiment](skills/linguistics-research/assets/examples/experiment/README.md) | How does frequency predict reaction time after excluding training trials? | R 4.6.2, renv, lme4 and Quarto 1.10.19 |
+| [vowels](skills/linguistics-research/assets/examples/vowels/README.md) | How does vowel duration vary with final consonant voicing? | R 4.6.2, renv, Quarto 1.10.19 and Praat 6.4.67 |
+
+All three studies include CSV exports from [simling](https://github.com/mcanzi/simling) 0.2.0, a dictionary,
+analytic decisions, code, expected tables and a short manuscript. You can try them without installing simling.
+From the repository root, choose a new folder outside any Git repository.
+
+```sh
+python3 skills/linguistics-research/scripts/new_project.py ../accent-study --example corpus
+cd ../accent-study
+python3 tools/workflow.py doctor
+python3 tools/workflow.py check
+python3 tools/workflow.py reproduce
+```
+
+Open `paper.md` and compare the agreement rates with `output/agreement.csv`. The two simulated coders agree
+more often with each other than either agrees with the rule. In a disposable copy, change a count and run
+`reproduce` again. The report should flag the table. The reference files remain available for inspection.
+
+## Working on your own study
+
+The researcher decides how to select data, analyse them and handle departures from the registration. The agent
+records those decisions and writes code that generates the reported results. Ask it to prepare `study.json`
+from the commands, inputs and outputs of a completed analysis. Review the commands before running them.
+
+| Command after `python3 tools/workflow.py` | What it checks |
+|---|---|
+| `doctor` | Project tools, requested hook settings and required programs |
+| `check` | Project files, session purposes, package pins and data documentation. With a study plan it also checks input hashes, expected files and the decision record. |
+| `reproduce` | Rebuilds the declared results in a temporary folder and compares each with its reference file. |
+| `archive` | Lists files for review. Add `--output study.zip` to prepare a local copy. |
+
+See [Reproduction and replication](skills/linguistics-research/references/replication.md) for the study plan,
+numeric tolerances, access restrictions, archive contents and independent review.
+
+## Privacy and tool support
+
+Active hooks flag common attempts to read personal raw files, alter raw data or commit sensitive columns.
+The checks inspect file names, commands and table headers. They cannot establish that data are anonymous or
+prevent every disclosure. Keep identifiers outside the project. Have the researcher review what the model can
+see, including script output, before using an agent with confidential material.
+
+The tests exercise the hook scripts with simulated Claude Code, Codex and Posit Assistant events.
+Live activation depends on the application and its trust settings. Confirm a session ID and a new row in
+`ai_usage.csv` before relying on logging. In other tools use the guidance and manual logging. A chat without
+file access cannot run the local checks.
+
+## Requirements
+
+The project scripts use Git and the Python standard library (3.9 or later). To reproduce an R study, install R
+and renv. For a Python study, install uv. The data-dict command line tool (`uv tool install data-dict-yaml`) is optional.
+
+## Installing
+
+### Claude Code
+
+```sh
+claude plugin marketplace add mcanzi/linguistics-agents
+claude plugin install linguistics-research@linguistics-agents
+```
+
+### Codex, Posit Assistant and other tools
+
+Copy the skill folder to where the tool reads skills. For Codex and Posit Assistant that is `~/.agents/skills/`,
+for a single project `.agents/skills/` in the project, and for GitHub Copilot `.github/skills/` in the project.
+
+```sh
+git clone https://github.com/mcanzi/linguistics-agents.git
+mkdir -p ~/.agents/skills
+cp -R linguistics-agents/skills/linguistics-research ~/.agents/skills/
+```
+
+### Claude.ai
+
+1. Download `linguistics-research.zip` from the latest release.
+2. Turn on code execution under Settings > Capabilities.
+3. Upload the zip under Plugins > Add > Upload plugin, or under Customize > Skills in the older layout.
+
+## Project files
+
+| Path | Purpose |
+|---|---|
+| `AGENTS.md` and `README.md` | Project instructions and steps for collaborators |
+| `decisions.md` | Alternatives, agreed decisions, reasons, timing and deviations |
+| `ai_usage.csv` | Coding assistance, one row per session. Use `python3 tools/ai_log.py disclosure` to summarise it. |
+| `data/data-dict.yaml` | Definitions of derived tables and their columns |
+| `study.json` | Input provenance, source files, commands and result IDs, added when the analysis is ready |
+| `tools/` | Scripts and settings. The researcher reviews privacy exceptions. |
+
+When model responses become data, use the separate [research instrument workflow](skills/linguistics-research/references/llms.md).
+The [skill](skills/linguistics-research/SKILL.md) links to the methods guides and templates.
+
+## Using the skill
+
+Try one of these requests.
+
+- "Set up my computer for research projects with you."
+- "Start a new project for my study of vowel reduction in Italian. The recordings are in ~/Downloads/recordings."
+- "Adopt this folder as a project. It has R scripts and raw data from a Prolific experiment."
+- "My model gives a convergence warning. What are the options?"
+- "Write the statement on AI use for the paper."
+
+The skill asks for the title, analysis language and tools in use. It also asks whether the raw data include
+personal information. After a new version of the skill, ask the agent to update the project's tools. It runs
+`new_project.py --update`.
+
+## Tests
+
+The inventory checks for repeated code blocks, unused Python imports and broken local links.
+The test suite uses temporary projects. Installing uv also enables the test that rebuilds an extracted corpus archive.
+
+```sh
+python3 inventory.py --check
+python3 -m unittest
+```
+
+## Citation
+
+See `CITATION.cff`.
+
+## Licence
+
+MIT © Massimiliano Canzi.
+
+## AI use
+
+The author used two coding agents to develop this repository.
+
+| Agent | Model | Work |
+|---|---|---|
+| Claude Code 2.1.347 | Anthropic Claude Opus 5.5 (`claude-opus-5-5`) | Developed the skill, scripts and tests and drafted the documentation. |
+| Codex 0.177.4 | OpenAI GPT-6.3 Astra (`gpt-6.3-astra`) | Reviewed and revised the workflow, built the simling examples, tested reproduction and edited the documentation. |
+
+Both agents edited files and ran commands under the author's direction. The author made the main design
+decisions, reviewed and validated the generated material before including it and revised it where necessary.
+The author takes responsibility for the content, its accuracy and its licensing.

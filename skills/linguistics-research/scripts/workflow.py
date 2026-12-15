@@ -1,0 +1,218 @@
+"""Diagnose a project, verify the study plan, reproduce results or prepare a local review archive."""
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import zipfile
+from pathlib import Path
+
+import ai_log
+from check_project import inspect_files, problems
+from common import (CONFIG, DECISIONS, HOOKS, LOG, ROOT, TOOLS, ProjectError, entry,
+                    hook_groups, inside, load_config, managed_hook, raw_checks)
+from dependencies import dependencies
+from study import PLAN, checksum, difference, local, read_plan, study_files
+
+RECORDS = ("LICENSE", LOG.as_posix(), CONFIG.as_posix(), *("tools/" + name for name in TOOLS))
+RESTORE = """
+libraries <- .libPaths()
+renv::load(project = getwd(), quiet = TRUE)
+lock <- renv::lockfile_read()
+if (as.character(getRversion()) != lock$R$Version) stop("Install R ", lock$R$Version)
+if (length(lock$Packages)) {
+    renv::hydrate(packages = names(lock$Packages), sources = libraries, prompt = FALSE, report = FALSE)
+}
+renv::restore(prompt = FALSE, strict = TRUE)
+for (pkg in lock$Packages) {
+    if (packageVersion(pkg$Package) != pkg$Version) stop("Version mismatch for ", pkg$Package)
+}
+"""
+
+
+def doctor(config):
+    issues = raw_checks(ROOT, config) if (ROOT / ".git").exists() else []
+    print("Python", sys.version.split()[0])
+    for name in TOOLS:
+        if not (ROOT / "tools" / name).is_file():
+            issues.append(f"Missing tools/{name}. Run new_project.py --update.")
+    harnesses = config.get("harnesses", []) if (ROOT / ".git").exists() else []
+    sessions = {row["tool"]: row["date"] for row in ai_log.read_rows(ROOT) if row["session"]}
+    if not harnesses:
+        print("No hooks requested. Log sessions manually.")
+    for harness in harnesses:
+        path = ROOT / HOOKS[harness]
+        try:
+            hooks = json.loads(path.read_text(encoding="utf-8"))["hooks"]
+            complete = isinstance(hooks, dict) and all(
+                any(managed_hook(handler, harness) for group in hook_groups(hooks, event, path)
+                    for handler in group["hooks"])
+                for event in ("SessionStart", "PreToolUse", "Stop"))
+        except (FileNotFoundError, ValueError, KeyError, TypeError):
+            complete = False
+        if complete:
+            last = sessions.get(ai_log.TOOLS[harness])
+            evidence = f"Last logged session dated {last}." if last else "No session ID logged yet."
+            print(f"{harness} configured. {evidence} Confirm the current session ID at startup.")
+        else:
+            issues.append(f"Check {path.relative_to(ROOT)} or run new_project.py --update.")
+    programs = set()
+    if (ROOT / PLAN).is_file():
+        plan = read_plan(config)
+        files = plan["files"]
+        issues.extend(dependencies(ROOT, files, study=True))
+        programs = {args[0] for args in plan["steps"].values()} - {"python", "python3"}
+        if "renv.lock" in files:
+            programs.add("Rscript")
+        if "uv.lock" in files:
+            programs.add("uv")
+    else:
+        print("No study.json yet. Add one before reproducing results.")
+        language = config.get("language")
+        if language in ("r", "both"):
+            programs.add("Rscript")
+        if language in ("python", "both"):
+            programs.add("uv")
+    for program in sorted(programs):
+        if not shutil.which(program):
+            issues.append(f"Missing executable: {program}")
+        elif program == "Rscript" and subprocess.run(
+                [program, "--vanilla", "-e", 'quit(status = !requireNamespace("renv", quietly = TRUE))']).returncode:
+            issues.append("Install renv in R.")
+    return issues
+
+
+def verify(plan, config):
+    repository = (ROOT / ".git").exists()
+    issues = problems(ROOT, "all") if repository else []
+    sources = plan["files"]
+    for name in sources + [x["path"] for x in plan["results"].values()]:
+        if not local(name).is_file() or not local(name).stat().st_size:
+            issues.append(f"Missing or empty file: {name}")
+    for name, info in plan["inputs"].items():
+        if not local(name).is_file():
+            issues.append(f"Missing input: {name}. Follow the access instructions in README.md.")
+        elif checksum(local(name)) != info["sha256"]:
+            issues.append(f"Checksum mismatch: {name}")
+    if not repository and not issues:
+        files = [name for name in study_files(plan) if not inside(local(name), ROOT / config["raw"])]
+        issues.extend(inspect_files(ROOT, config, files, files, {}))
+    if not issues:
+        issues.extend(dependencies(ROOT, sources, study=True))
+    decisions = ROOT / DECISIONS
+    record = decisions.read_text(encoding="utf-8").strip() if decisions.is_file() else ""
+    if not record or record.endswith("---|"):
+        issues.append("Record analytic decisions in decisions.md.")
+    return issues
+
+
+def run_step(args, folder, env, label, private):
+    print(f"Running {label}", flush=True)
+    streams = dict(stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) if private else {}
+    done = subprocess.run(args, cwd=folder, env=env, **streams)
+    if done.returncode:
+        advice = " Review this step locally outside the agent." if private else ""
+        raise ProjectError(f"{label} failed with status {done.returncode}. No results verified.{advice}")
+
+
+def reproduce(plan, private):
+    with tempfile.TemporaryDirectory() as temp:
+        folder = Path(temp).resolve()
+        for name in [*plan["files"], *plan["inputs"]]:
+            destination = local(name, folder)
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(local(name), destination)
+        for result in plan["results"].values():
+            local(result["path"], folder).parent.mkdir(parents=True, exist_ok=True)
+        env = os.environ.copy()
+        for key in ("PYTHONPATH", "VIRTUAL_ENV", "RENV_PROJECT", "UV_PROJECT_ENVIRONMENT"):
+            env.pop(key, None)
+        if "renv.lock" in plan["files"]:
+            env["RENV_PATHS_SANDBOX"] = str(folder / "renv/sandbox")
+            env["RENV_CONFIG_CACHE_ENABLED"] = "FALSE"
+            run_step(["Rscript", "--vanilla", "-e", RESTORE], folder, env, "renv restore", private)
+            profile = folder / ".reproduce.Rprofile"
+            profile.write_text('renv::load(project = Sys.getenv("STUDY_ROOT"), quiet = TRUE)\n', encoding="utf-8")
+            env.update(R_PROFILE_USER=str(profile), STUDY_ROOT=str(folder))
+        if "uv.lock" in plan["files"]:
+            run_step(["uv", "sync", "--locked"], folder, env, "uv sync", private)
+            bin_dir = folder / ".venv" / ("Scripts" if os.name == "nt" else "bin")
+            env["PATH"] = str(bin_dir) + os.pathsep + env["PATH"]
+            env["VIRTUAL_ENV"] = str(bin_dir.parent)
+            env["QUARTO_PYTHON"] = str(bin_dir / ("python.exe" if os.name == "nt" else "python"))
+        for step, args in plan["steps"].items():
+            if args[0] in ("python", "python3") and "uv.lock" in plan["files"]:
+                args = [env["QUARTO_PYTHON"], *args[1:]]
+            run_step(args, folder, env, step, private)
+            for output in plan["results"].values():
+                if output["step"] == step and not local(output["path"], folder).is_file():
+                    raise ProjectError(f"{step}: missing output {output['path']}")
+        issues = []
+        for key, result in plan["results"].items():
+            name = result["path"]
+            change = difference(local(name), local(name, folder), result)
+            if change:
+                issues.append(f"{key} ({name}): {change}")
+            else:
+                print(f"Matched {key} ({name})")
+        return issues
+
+
+def archive(plan, config, destination):
+    names = study_files(plan).union(RECORDS)
+    names = sorted(n for n in names if not inside(local(n), ROOT / config["raw"]))
+    issues = [f"Missing archive file: {n}" for n in names if not local(n).is_file()]
+    if issues:
+        return issues
+    if destination is not None and (destination.suffix.lower() != ".zip" or
+                                    inside(destination.resolve(), ROOT / config["raw"])):
+        raise ProjectError("Choose a new .zip file outside the raw data folder.")
+    if destination is None:
+        print("Review these files before creating the archive with --output FILE.zip:")
+        print("\n".join(names))
+        return []
+    with zipfile.ZipFile(destination, "x", compression=zipfile.ZIP_DEFLATED) as package:
+        for name in names:
+            package.write(local(name), name)
+    print(f"Created {destination}. Review permissions and contents before sharing.")
+    return []
+
+
+def main(argv):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("command", choices=["doctor", "check", "reproduce", "archive"])
+    parser.add_argument("--output", type=Path, help="create a new local archive after review")
+    parser.add_argument("--fingerprint", nargs="+", help="print SHA256 values for project inputs")
+    args = parser.parse_args(argv)
+    if args.fingerprint:
+        if args.command != "check" or args.output:
+            parser.error("--fingerprint belongs to check")
+        for name in args.fingerprint:
+            print(checksum(local(name)), name)
+        return 0
+    if args.output and args.command != "archive":
+        parser.error("--output is for archive only")
+    config = load_config(ROOT)
+    if args.command == "doctor":
+        issues = doctor(config)
+    elif args.command == "check" and not (ROOT / PLAN).exists():
+        issues = problems(ROOT, "all")
+        print("No study.json. Only project files checked.")
+    else:
+        plan = read_plan(config)
+        issues = verify(plan, config)
+        if not issues and args.command == "reproduce":
+            issues = reproduce(plan, config.get("personal_data", True))
+        elif not issues and args.command == "archive":
+            issues = archive(plan, config, args.output)
+    if issues:
+        print("\n".join(issues))
+        return 1
+    print(f"{args.command} completed.")
+    return 0
+
+
+if __name__ == "__main__":
+    entry(main)

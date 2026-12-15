@@ -1,0 +1,11 @@
+data/raw/
+.Rproj.user/
+.Rhistory
+.RData
+.quarto/
+*_files/
+analysis/*.html
+__pycache__/
+.venv/
+.DS_Store
+.claude/settings.local.json

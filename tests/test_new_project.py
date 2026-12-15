@@ -1,0 +1,148 @@
+import json
+import os
+import unittest
+
+from tests.helpers import NEW_PROJECT, SKILL, environment, folder, git, project, run, snapshot, write
+
+
+class NewProjectTest(unittest.TestCase):
+    def test_creates_the_project(self):
+        root, _ = project(self, "--title", "Vowel formants", "--harness", "claude-code", "--harness", "codex")
+        agents = (root / "AGENTS.md").read_text(encoding="utf-8")
+        self.assertIn("# Vowel formants", agents)
+        self.assertIn("The researcher makes the analytic decisions", agents)
+        self.assertNotIn("{{", agents)
+        self.assertIn("`R/`", (root / "README.md").read_text(encoding="utf-8"))
+        self.assertIn("and `R/` the code they share", agents)
+        self.assertIn("data/raw/", (root / ".gitignore").read_text(encoding="utf-8").splitlines())
+        self.assertIn("name: vowel_study", (root / "data" / "data-dict.yaml").read_text(encoding="utf-8"))
+        self.assertEqual((root / "ai_usage.csv").read_text(encoding="utf-8"),
+                         "date,tool,tool_version,model,skill_version,session,purpose\n")
+        config = json.loads((root / "tools" / "config.json").read_text(encoding="utf-8"))
+        self.assertEqual((config["raw"], config["personal_data"]), ("data/raw", True))
+        self.assertTrue((root / "tools" / "hook.py").read_text(encoding="utf-8").startswith(
+            "# From linguistics-agents "))
+        for settings in (".claude/settings.json", ".codex/hooks.json"):
+            hooks = json.loads((root / settings).read_text(encoding="utf-8"))["hooks"]
+            self.assertEqual(sorted(hooks), ["PreToolUse", "SessionStart", "Stop"])
+        self.assertFalse((root / ".posit").exists())
+        for name in ("analysis", "data/raw", "output", "figures", "paper", "R"):
+            self.assertTrue((root / name).is_dir(), name)
+        self.assertTrue((root / ".git").is_dir())
+
+    def test_python_projects_get_src_and_uv(self):
+        root, _ = project(self, "--language", "python", "--personal-data", "no")
+        self.assertTrue((root / "src").is_dir())
+        self.assertFalse((root / "R").exists())
+        self.assertIn("`uv.lock`", (root / "README.md").read_text(encoding="utf-8"))
+        self.assertFalse(json.loads((root / "tools" / "config.json").read_text(encoding="utf-8"))["personal_data"])
+
+    def test_a_second_run_changes_nothing(self):
+        root, env = project(self, "--harness", "posit-assistant")
+        before = snapshot(root)
+        done = run([NEW_PROJECT, root, "--harness", "posit-assistant"], env)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("Created: nothing", done.stdout)
+        self.assertIn("Updated: nothing", done.stdout)
+        self.assertEqual(snapshot(root), before)
+
+    def test_an_existing_project_keeps_its_files_and_settings(self):
+        base = folder(self)
+        env = environment(base)
+        root = base / "study"
+        write(root / "README.md", "My own README\n")
+        write(root / ".claude" / "settings.json", json.dumps(
+            {"model": "opus", "hooks": {"Stop": [{"hooks": [{"type": "command", "command": "echo done"}]}]}}))
+        done = run([NEW_PROJECT, root, "--harness", "claude-code"], env)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual((root / "README.md").read_text(encoding="utf-8"), "My own README\n")
+        settings = json.loads((root / ".claude" / "settings.json").read_text(encoding="utf-8"))
+        self.assertEqual(settings["model"], "opus")
+        commands = [h["command"] for group in settings["hooks"]["Stop"] for h in group["hooks"]]
+        self.assertEqual(commands[0], "echo done")
+        self.assertIn("tools/hook.py", commands[1])
+
+    def test_broken_settings_stop_the_setup_before_anything_is_written(self):
+        base = folder(self)
+        root = base / "study"
+        write(root / ".codex" / "hooks.json", "{")
+        done = run([NEW_PROJECT, root, "--harness", "codex"], environment(base))
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn("hooks.json is not valid JSON", done.stderr)
+        self.assertEqual(sorted(p.name for p in root.iterdir()), [".codex"])
+
+    def test_setup_does_not_initialise_a_project_in_a_bare_repository(self):
+        root = folder(self)
+        env = environment(root)
+        git(root, env, "init", "--bare", "-q")
+        done = run([NEW_PROJECT, root], env)
+        self.assertIn("work tree", done.stderr)
+        self.assertFalse((root / ".git").exists())
+        self.assertFalse((root / "tools").exists())
+
+    def test_a_folder_inside_another_repository_is_refused(self):
+        base = folder(self)
+        env = environment(base)
+        git(base, env, "init", "-q")
+        done = run([NEW_PROJECT, base / "study"], env)
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn("is inside the git repository", done.stderr)
+        self.assertFalse((base / "study" / "AGENTS.md").exists())
+
+    def test_update_refreshes_the_tools_and_nothing_else(self):
+        root, env = project(self, "--harness", "codex")
+        write(root / "tools" / "hook.py", "changed\n")
+        write(root / "AGENTS.md", "Our own notes\n")
+        run([NEW_PROJECT, root], env)
+        self.assertEqual((root / "tools" / "hook.py").read_text(encoding="utf-8"), "changed\n")
+        done = run([NEW_PROJECT, root, "--update"], env)
+        self.assertIn("tools/hook.py", done.stdout.split("Updated: ")[1].splitlines()[0])
+        source = (SKILL / "scripts" / "hook.py").read_text(encoding="utf-8")
+        self.assertTrue((root / "tools" / "hook.py").read_text(encoding="utf-8").endswith(source))
+        self.assertEqual((root / "AGENTS.md").read_text(encoding="utf-8"), "Our own notes\n")
+
+    def test_raw_data_become_read_only(self):
+        root, env = project(self)
+        raw = write(root / "data" / "raw" / "speaker_01.TextGrid", "File type = \"ooTextFile\"\n")
+        run([NEW_PROJECT, root], env)
+        self.assertFalse(os.access(raw, os.W_OK))
+
+    def test_without_git_gives_a_plain_error(self):
+        base = folder(self)
+        done = run([NEW_PROJECT, base / "study"], dict(environment(base), PATH=str(base)))
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("git is not installed", done.stderr)
+        self.assertNotIn("Traceback", done.stderr)
+
+
+class SettingsTest(unittest.TestCase):
+    def test_title_with_yaml_and_template_syntax(self):
+        title = 'Vowels: "A" # {{name}}'
+        root, _ = project(self, "--title", title)
+        dictionary = (root / "data/data-dict.yaml").read_text(encoding="utf-8")
+        self.assertIn("label: " + json.dumps(title), dictionary)
+        self.assertTrue((root / "README.md").read_text().startswith("# " + title))
+
+    def test_unrelated_hooks_stay_in_their_group(self):
+        root, env = project(self, "--harness", "codex")
+        path = root / ".codex/hooks.json"
+        config = json.loads(path.read_text())
+        extra = {"type": "command", "command": "echo research"}
+        config["hooks"]["Stop"][0]["hooks"].append(extra)
+        write(path, json.dumps(config))
+        run([NEW_PROJECT, root, "--update"], env)
+        groups = json.loads(path.read_text())["hooks"]["Stop"]
+        self.assertIn(extra, [handler for group in groups for handler in group["hooks"]])
+
+    def test_invalid_hook_list_leaves_project_unchanged(self):
+        root, env = project(self, "--harness", "codex")
+        write(root / ".codex/hooks.json", '{"hooks":{"Stop":[null]}}')
+        before = snapshot(root)
+        done = run([NEW_PROJECT, root, "--update"], env)
+        self.assertIn("hooks.json", done.stderr)
+        self.assertNotIn("Traceback", done.stderr)
+        self.assertEqual(snapshot(root), before)
+
+
+if __name__ == "__main__":
+    unittest.main()

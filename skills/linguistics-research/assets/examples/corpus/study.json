@@ -1,0 +1,30 @@
+{
+  "files": [
+    "agreement.py",
+    "uv.lock",
+    "pyproject.toml"
+  ],
+  "inputs": {
+    "data/tobi_agreement.csv": {
+      "source": "simling::tobi_agreement",
+      "version": "0.2.0",
+      "sha256": "3553727fcbf23828f5391339850220051c90d8ca9f922c51954504632237e4f1"
+    }
+  },
+  "steps": {
+    "label": [
+      "python",
+      "agreement.py"
+    ]
+  },
+  "results": {
+    "agreement": {
+      "path": "output/agreement.csv",
+      "step": "label"
+    },
+    "paper": {
+      "path": "paper.md",
+      "step": "label"
+    }
+  }
+}

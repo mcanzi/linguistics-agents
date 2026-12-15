@@ -1,0 +1,22 @@
+$version: 0.1.0
+$learn_more: https://data-dict.tidyverse.org/
+name: vowels
+tables:
+  - name: vowel_duration
+    columns:
+      - name: speaker
+        label: Speaker code
+        type: string
+        examples: ["S01", "S02", "S03"]
+      - name: word
+        label: Word code
+        type: string
+        examples: ["w01", "w02", "w03"]
+      - name: voicing
+        label: Final consonant voicing
+        type: string
+        examples: ["voiceless", "voiced"]
+      - name: duration
+        label: Vowel duration in milliseconds
+        type: number
+        examples: [133.0, 113.0, 125.0]

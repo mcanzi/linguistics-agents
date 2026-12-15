@@ -1,0 +1,38 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$PA_PROJECT_DIR/tools/hook.py\" posit-assistant",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "bash|read|edit|write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$PA_PROJECT_DIR/tools/hook.py\" posit-assistant",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$PA_PROJECT_DIR/tools/hook.py\" posit-assistant",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}
