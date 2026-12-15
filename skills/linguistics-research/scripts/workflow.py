@@ -7,7 +7,9 @@ import subprocess
 import sys
 import tempfile
 import zipfile
+from contextlib import contextmanager
 from pathlib import Path
+from stat import S_IWUSR
 
 import ai_log
 from anonymous import identifying
@@ -15,6 +17,7 @@ from check_project import inspect_files, problems
 from common import (CONFIG, DECISIONS, HOOKS, LOG, ROOT, TOOLS, ProjectError, entry, git, has_git,
                     hook_groups, inside, load_config, managed_hook, raw_checks)
 from dependencies import dependencies
+from evidence import manuscript, registration
 from study import PLAN, checksum, difference, local, read_plan, study_files
 
 RECORDS = ("LICENSE", LOG.as_posix(), CONFIG.as_posix(), *("tools/" + name for name in TOOLS))
@@ -25,6 +28,9 @@ lock <- renv::lockfile_read()
 if (as.character(getRversion()) != lock$R$Version) stop("Install R ", lock$R$Version)
 if (length(lock$Packages)) {
     renv::hydrate(packages = names(lock$Packages), sources = libraries, prompt = FALSE, report = FALSE)
+}
+if (identical(lock$Packages$renv$Version, as.character(getNamespaceVersion("renv")))) {
+    stopifnot(file.copy(find.package("renv", lib.loc = libraries), renv::paths$library(), recursive = TRUE))
 }
 renv::restore(prompt = FALSE, strict = TRUE)
 for (pkg in lock$Packages) {
@@ -115,6 +121,9 @@ def verify(plan, config):
     record = decisions.read_text(encoding="utf-8").strip() if decisions.is_file() else ""
     if not record or record.endswith("---|"):
         issues.append("Record analytic decisions in decisions.md.")
+    if not issues:
+        issues.extend(registration(plan, ROOT, record))
+        issues.extend(manuscript(plan, ROOT))
     return issues
 
 
@@ -127,9 +136,24 @@ def run_step(args, folder, env, label, private):
         raise ProjectError(f"{label} failed with status {done.returncode}. No results verified.{advice}")
 
 
-def reproduce(plan, private):
+@contextmanager
+def reproduction_folder():
+    """Unlock renv's directories before older Python cleanup can change linked packages."""
     with tempfile.TemporaryDirectory() as temp:
         folder = Path(temp).resolve()
+        sandbox = folder / "renv/sandbox"
+        try:
+            yield folder, sandbox
+        finally:
+            if sandbox.resolve() == sandbox:
+                for directory, _, _ in os.walk(sandbox):
+                    mode = os.stat(directory).st_mode
+                    if not mode & S_IWUSR:
+                        os.chmod(directory, mode | S_IWUSR)
+
+
+def reproduce(plan, private):
+    with reproduction_folder() as (folder, sandbox):
         for name in [*plan["files"], *plan["inputs"]]:
             destination = local(name, folder)
             destination.parent.mkdir(parents=True, exist_ok=True)
@@ -142,7 +166,7 @@ def reproduce(plan, private):
         for label, command in setup_steps(plan):
             restoring_r = command[0] == "Rscript"
             if restoring_r:
-                env["RENV_PATHS_SANDBOX"] = str(folder / "renv/sandbox")
+                env["RENV_PATHS_SANDBOX"] = str(sandbox)
                 env["RENV_CONFIG_CACHE_ENABLED"] = "FALSE"
             run_step(command, folder, env, label, private)
             if restoring_r:
@@ -154,22 +178,39 @@ def reproduce(plan, private):
                 env["PATH"] = str(bin_dir) + os.pathsep + env["PATH"]
                 env["VIRTUAL_ENV"] = str(bin_dir.parent)
                 env["QUARTO_PYTHON"] = str(bin_dir / ("python.exe" if os.name == "nt" else "python"))
+        produced = {}
+        last_step = next(reversed(plan["steps"]))
         for step, args in plan["steps"].items():
+            outputs = {key: result for key, result in plan["results"].items() if result["step"] == step}
+            for result in outputs.values():
+                if local(result["path"], folder).exists():
+                    raise ProjectError(f"Output {result['path']} already exists before {step}. Check its step.")
             if args[0] in ("python", "python3") and "uv.lock" in plan["files"]:
                 args = [env["QUARTO_PYTHON"], *args[1:]]
             run_step(args, folder, env, step, private)
-            for output in plan["results"].values():
-                if output["step"] == step and not local(output["path"], folder).is_file():
-                    raise ProjectError(f"{step}: missing output {output['path']}")
-        issues = []
+            issues = []
+            for key, result in outputs.items():
+                name = result["path"]
+                actual = local(name, folder)
+                if not actual.is_file():
+                    raise ProjectError(f"{step}: missing output {name}")
+                change = difference(local(name), actual, result)
+                if change:
+                    issues.append(f"{step}: {key} ({name}): {change}")
+                elif step != last_step:
+                    produced[name] = checksum(actual)
+            if issues:
+                return issues
+        for name, digest in produced.items():
+            path = local(name, folder)
+            if not path.is_file() or checksum(path) != digest:
+                raise ProjectError(f"A later step changed or removed {name}.")
+        issues = manuscript(plan, folder)
+        if issues:
+            return issues
         for key, result in plan["results"].items():
-            name = result["path"]
-            change = difference(local(name), local(name, folder), result)
-            if change:
-                issues.append(f"{key} ({name}): {change}")
-            else:
-                print(f"Matched {key} ({name})")
-        return issues
+            print(f"Matched {key} ({result['path']})")
+        return []
 
 
 def archive(plan, config, destination, hide=None):
@@ -222,9 +263,10 @@ def main(argv):
     if args.command == "preview":
         root = args.folder.expanduser().resolve() if args.folder else ROOT
         plan = read_plan(load_config(root), root)
-        print(json.dumps({"files": plan["files"], "inputs": list(plan["inputs"]),
-                          "setup": [label for label, _ in setup_steps(plan)],
-                          "steps": plan["steps"], "results": plan["results"]}, indent=2))
+        preview = {key: plan[key] for key in ("files", "steps", "results", "hypotheses", "claims") if key in plan}
+        preview["inputs"] = list(plan["inputs"])
+        preview["setup"] = [label for label, _ in setup_steps(plan)]
+        print(json.dumps(preview, indent=2))
         return 0
     config = load_config(ROOT)
     if args.command == "doctor":

@@ -17,6 +17,8 @@ checks the data source, decisions, tolerances and sharing permissions.
 | `inputs` | Each input path with `source`, `version` (release or collection date) and `sha256`. Use a stable archive identifier when available. |
 | `steps` | A named command per step, in execution order. Each command is a JSON array with one string per argument, such as `["quarto", "render", "paper.qmd"]`. |
 | `results` | One entry per result ID with `path` and the producing `step`. Group values from one file under one ID and identify rows and columns in the manuscript or registration. |
+| `hypotheses` | Optional list of [registered hypothesis IDs](preregistration.md) for comparison with `preregistration.csv`. |
+| `claims` | Optional links between [manuscript passages and CSV results](writing.md#numbers-and-results). |
 
 Use relative paths and forward slashes. List each file once. Keep intermediate results, cached fits, package
 libraries and frozen renders out of the sources. Save the reference outputs after the researcher verifies them.
@@ -42,8 +44,10 @@ only after agreement.
    restores R packages from available libraries and the lock using renv, and creates a Python environment with
    `uv sync --locked` for Python studies. Use `Rscript` with normal profile loading and `python` for scripts.
    Keep external software versions in the README. Those programs must be installed separately.
-5. Check every reported difference. Failed steps and missing, empty or changed results return a nonzero exit
-   status. The command leaves the originals untouched by the comparison. It discards the temporary copy.
+5. Check every reported difference. Each result must first appear at its declared step. The workflow compares
+   it immediately and stops on a mismatch. At the end it checks that earlier outputs still have the same bytes
+   and checks linked passages against the rebuilt tables. A failure returns a nonzero exit status.
+   The command leaves the originals untouched by the comparison. It discards the temporary copy.
    In personal data mode subprocess output is withheld. Diagnose the named step locally.
 
 Files must match byte for byte by default. For numeric CSVs the researcher may specify an absolute tolerance

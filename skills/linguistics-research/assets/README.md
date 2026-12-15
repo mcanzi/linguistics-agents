@@ -24,6 +24,7 @@ List the software and versions the analysis needs. See {{lock}} for the package 
 ## Running
 
 List the commands in order and the expected outputs. Record them in `study.json` alongside input checksums.
+Identify which registered hypotheses and manuscript passages the workflow checks and which need manual review.
 From a trusted copy of the skill, run `python3 scripts/workflow.py preview FOLDER` with this project's path.
 Inspect the listed commands, source files, package sources and project tools before running them.
 Run `python3 tools/workflow.py doctor` and `python3 tools/workflow.py check` from this folder.

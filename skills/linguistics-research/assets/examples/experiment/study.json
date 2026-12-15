@@ -27,9 +27,46 @@
       "step": "model",
       "atol": 1e-05
     },
+    "sensitivity": {
+      "path": "output/sensitivity.csv",
+      "step": "model",
+      "atol": 1e-05
+    },
     "paper": {
       "path": "paper.md",
       "step": "model"
+    }
+  },
+  "claims": {
+    "training": {
+      "paper": "paper",
+      "result": "removed",
+      "where": {"rule": "training"},
+      "text": "excluded {observations} trials."
+    },
+    "sample": {
+      "paper": "paper",
+      "result": "sensitivity",
+      "where": {"analysis": "primary"},
+      "text": "The remaining {observations} responses came from {participants} participants who each saw {items} words."
+    },
+    "frequency": {
+      "paper": "paper",
+      "result": "slope",
+      "where": {"": "freq_c"},
+      "text": "| freq_c | {Estimate:.4f} | {Std. Error:.4f} | {t value:.4f} |"
+    },
+    "primary_change": {
+      "paper": "paper",
+      "result": "sensitivity",
+      "where": {"analysis": "primary"},
+      "text": "frequency was {change_pct:.2f}% without P01"
+    },
+    "sensitivity_change": {
+      "paper": "paper",
+      "result": "sensitivity",
+      "where": {"analysis": "sensitivity"},
+      "text": "and {change_pct:.2f}% with P01."
     }
   }
 }

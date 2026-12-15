@@ -2,7 +2,6 @@
 name: linguistics-research
 description: Help linguists set up, document and reproduce research projects. Use for studies, datasets, corpora, experiments, recordings, annotations, statistical analyses and papers, including projects with ai_usage.csv or tools/config.json. Guides software setup, Git, privacy, AI disclosure, data dictionaries, analysis decisions and archiving. Covers speech, fieldwork, typology, qualitative and multilingual research, model outputs as data, preregistration, power and replication.
 license: MIT
-compatibility: Any agent that reads Agent Skills. The scripts need Python 3.9 or later and Git. R studies use R and renv. Python studies use uv. In a chat without files, the guidance applies without the scripts.
 metadata:
   version: "0.4.0"
   repository: https://github.com/mcanzi/linguistics-agents
@@ -42,7 +41,8 @@ you use them. Before installing software or changing many files, explain what th
 
 ## Where you are working
 
-- With file and terminal access, use `scripts/` beside this file.
+- Any agent that reads Agent Skills can use the guidance. With file and terminal access, use `scripts/`
+  beside this file. The scripts need Python 3.9 or later and Git. R studies use R and renv. Python studies use uv.
 - For a study from someone else, follow [the review steps](references/replication.md#run-and-compare)
   before trusting its hooks or running its code.
 - In a chat without file access, give the researcher complete files to
@@ -95,14 +95,14 @@ Read the file for the task before starting it. Several can apply at once.
 | Coding manuals, segmentation, agreement and adjudication | [annotation.md](references/annotation.md) |
 | Model responses, automated labels, stimuli or transcripts used as data | [llms.md](references/llms.md) |
 | Preregistration, hypotheses and deviations | [preregistration.md](references/preregistration.md) |
-| Power, sensitivity and simulation | [power.md](references/power.md) |
+| Power, sample size and simulation | [power.md](references/power.md) |
 | Multilingual studies, Unicode and transliteration | [multilingual.md](references/multilingual.md) |
 | Qualitative methods and interpretation | [qualitative.md](references/qualitative.md) |
 | Study plan, examples, reproduction, replication, archives, collaboration, review and handover | [replication.md](references/replication.md) |
 | Importing, cleaning, documenting or sharing data | [data.md](references/data.md) |
 | Personal data, consent, anonymisation, what the model provider sees | [privacy.md](references/privacy.md) |
 | Writing, reviewing or debugging code | [code.md](references/code.md) |
-| Statistical models and how to report them | [statistics.md](references/statistics.md) |
+| Statistical models, sensitivity to analysis choices and reporting | [statistics.md](references/statistics.md) |
 | Package versions, rendering from scratch, archiving | [reproducibility.md](references/reproducibility.md) |
 | The AI log, disclosure statements, transcripts | [transparency.md](references/transparency.md) |
 | Git, remote copies and hosting | [git.md](references/git.md) |
@@ -116,8 +116,10 @@ Read the file for the task before starting it. Several can apply at once.
 1. Render each changed Quarto document in a fresh session (`quarto render analysis/02_models.qmd`), or run each
    changed script with `Rscript` or `python3`, and compare its numbers and figures with what you expected.
 2. Describe changed tables in `data/data-dict.yaml`. For an executable study create or update `study.json`
-   following [replication.md](references/replication.md). Link each reported result to its producing step.
+   following [replication.md](references/replication.md). Link each result to its producing step. For registered
+   studies reconcile [hypotheses](references/preregistration.md) with the frozen registration. Link numeric
+   [manuscript claims](references/writing.md#numbers-and-results) to the result tables where possible.
 3. Record the session's purpose with `python3 tools/ai_log.py purpose "..." --session ID` before checking or
    committing. Run `python3 tools/workflow.py check`. Before submission or handover reproduce the study.
 4. Report what changed, which decisions were taken and which wait for the researcher, and what you could not
-   verify.
+   verify. Distinguish the passages checked by the workflow from those reviewed by hand.

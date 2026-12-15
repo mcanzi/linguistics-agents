@@ -7,6 +7,7 @@ from itertools import zip_longest
 from pathlib import Path
 
 from common import DECISIONS, DICTIONARY, ROOT, ProjectError, inside
+from evidence import REGISTER, validate_claims
 
 PLAN = "study.json"
 DOCUMENTATION = ("README.md", PLAN, DECISIONS.as_posix(), DICTIONARY.as_posix())
@@ -83,6 +84,12 @@ def read_plan(config, root=ROOT):
     paths.extend(plan["inputs"])
     if len(set(p.casefold() for p in paths)) != len(paths):
         raise ProjectError("Give each file exactly one role in study.json.")
+    if "hypotheses" in plan:
+        ids = plan["hypotheses"]
+        if (not strings(ids) or any(x.strip() != x for x in ids) or len(set(ids)) != len(ids)
+                or REGISTER not in plan["files"]):
+            raise ProjectError(f"List unique hypothesis IDs in hypotheses and include {REGISTER} in files.")
+    validate_claims(plan)
     return plan
 
 
@@ -97,8 +104,6 @@ def matches(left, right, tolerance):
 
 
 def difference(reference, actual, result):
-    if not actual.is_file():
-        return "missing output"
     if not actual.stat().st_size:
         return "empty output"
     if "atol" not in result:

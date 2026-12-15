@@ -1,5 +1,6 @@
 import hashlib
 import json
+import os
 import shutil
 import sys
 import zipfile
@@ -75,6 +76,123 @@ class WorkflowTest(unittest.TestCase):
 
     def save(self):
         write(self.root / "study.json", json.dumps(self.plan))
+
+    def rejected(self, command, problem):
+        done = self.command(command)
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn(problem, done.stdout + done.stderr)
+        self.assertNotIn("Traceback", done.stderr)
+        return done
+
+    def test_result_belongs_to_its_declared_step(self):
+        self.study()
+        self.plan["steps"]["render"] = [sys.executable, "render.txt"]
+        self.plan["files"].append("render.txt")
+        self.save()
+        for first, last, problem in (("9", "1", "calculate"), ("1", "9", "table.csv")):
+            for name, value in (("analysis", first), ("render", last)):
+                write(self.root / f"{name}.txt", f"open('table.csv', 'w').write('estimate\\n{value}\\n')")
+            done = self.rejected("reproduce", problem)
+            self.assertNotIn("Matched mean", done.stdout)
+        self.plan["results"]["mean"]["step"] = "render"
+        self.save()
+        write(self.root / "render.txt", "pass")
+        self.assertIn("before render", self.command("reproduce").stderr)
+
+    @unittest.skipIf(os.name == "nt", "renv locks package link directories on Unix")
+    def test_locked_sandbox_cleanup_preserves_package_permissions(self):
+        self.study()
+        package = self.root / "library"
+        package.mkdir()
+        package.chmod(0o755)
+        script = self.root / "analysis.txt"
+        setup = (script.read_text() + "\nfolder = pathlib.Path('renv/sandbox/R/library')\n"
+                 "folder.mkdir(parents=True)\n"
+                 f"(folder / 'package').symlink_to({str(package)!r})\n"
+                 "folder.chmod(0o555)\n")
+        for code, expected in ((0, 0), (7, 1)):
+            write(script, setup + f"raise SystemExit({code})\n")
+            done = self.command("reproduce")
+            self.assertEqual(package.stat().st_mode & 0o777, 0o755)
+            self.assertEqual(done.returncode, expected, done.stderr)
+            if code:
+                self.assertIn("status 7", done.stderr)
+
+    def test_registration_matches_plan_and_decisions(self):
+        self.study()
+        name = "preregistration.csv"
+        self.plan["hypotheses"] = ["H1", "H2"]
+        self.save()
+        self.rejected("preview", name)
+        self.plan["files"].append(name)
+        self.save()
+        header = (SKILL / "assets" / name).read_text().strip() + "\n"
+        first = "H1,simulation,2026-01-01,longer,duration,analysis.txt,mean,none,\n"
+        second = "H2,simulation,2026-01-01,lower,pitch,analysis.txt,,No pitch data,2026-02-01\n"
+        path = self.root / name
+        for rows, problem in (("", "H1"), (first, "H2"), (first * 2, "Repeated"),
+                              (first.replace("mean", "other"), "other"), (second, "decisions.md"),
+                              (first.replace("none", ""), "deviation"), (first.replace("mean", ""), "result_id"),
+                              (first + "short\n", "columns"), (first.replace("01-01", "02-30"), "dates"),
+                              (second.replace("2026-02", "2025-02"), "before registration")):
+            write(path, header + rows)
+            self.rejected("check", problem)
+        write(path, header + first + second)
+        write(self.root / "decisions.md", "| 2026-02-01 | H20 | No pitch data |\n")
+        self.rejected("archive", "decisions.md")
+        write(self.root / "decisions.md", "| 2026-02-01 | H2 | No pitch data |\n")
+        self.assertEqual(self.command("check").returncode, 0)
+        self.plan["hypotheses"] = ["H1"]
+        self.save()
+        self.rejected("check", "H2")
+        for invalid in (["H2", "H2"], [], [None], "H1"):
+            self.plan["hypotheses"] = invalid
+            self.save()
+            self.rejected("preview", "hypotheses")
+
+    def study_with_claim(self, key, where, text):
+        self.study()
+        self.plan["results"]["paper"] = dict(path="paper.md", step="calculate")
+        claim = dict(result="mean", paper="paper", where=where, text=text)
+        self.plan["claims"] = {key: claim}
+        self.save()
+        return claim
+
+    def test_numeric_claim_boundaries(self):
+        self.study_with_claim("sample", {}, "N = {n}")
+        write(self.root / "table.csv", "n\n50\n")
+        for text in ("N = 50,000", "N = 50%", "N = 50.5", "N = 50. N = 50."):
+            write(self.root / "paper.md", text)
+            self.rejected("check", "sample")
+        write(self.root / "paper.md", "N = 50.")
+        self.assertEqual(self.command("check").returncode, 0)
+
+    def test_claims_check_saved_and_rebuilt_results(self):
+        claim = self.study_with_claim("stress", {"term": "stress"},
+                                      "Stress was {estimate:.2f} [{low:.2f}, {high:.2f}] for {n} items.")
+        table = "term,estimate,low,high,n\nstress,1.004,0.51,1.5,50\n"
+        paper = "Stress was 1.00 [0.51, 1.50]\nfor 50 items."
+        path = write(self.root / "table.csv", table)
+        for wrong in ("11.00", "-1.00", "1.01"):
+            write(self.root / "paper.md", paper.replace("1.00", wrong))
+            self.rejected("check", "stress")
+        write(self.root / "paper.md", paper)
+        for broken in (table * 2, table.replace("stress", "duration"), table.replace("1.004", "NaN"),
+                       table.replace("1.004", "private"), table.replace("low", "high")):
+            write(path, broken)
+            self.assertNotIn("private", self.rejected("check", "stress").stdout)
+        write(path, table)
+        self.assertEqual(self.command("check").returncode, 0)
+        for estimate, expected in (("1.006", 1), ("1.004", 0)):
+            rebuilt = table.replace("1.004", estimate)
+            write(self.root / "analysis.txt", f"open('table.csv','w').write({rebuilt!r})\n"
+                  f"open('paper.md','w').write({paper!r})")
+            done = self.command("reproduce")
+            self.assertEqual(done.returncode, expected, done.stdout + done.stderr)
+        for key, bad in (("paper", "unknown"), ("text", "No numbers"), ("where", []), ("text", "{n.__class__}")):
+            self.plan["claims"]["stress"] = dict(claim, **{key: bad})
+            self.save()
+            self.rejected("preview", "stress")
 
     def test_preview_from_a_trusted_copy_needs_no_data_or_project_programs(self):
         self.study()

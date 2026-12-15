@@ -14,7 +14,7 @@ import re
 import sys
 from pathlib import Path
 
-from common import LOG, ROOT, ProjectError, entry, field, load_config, objects, today
+from common import LOG, ROOT, ProjectError, entry, field, load_config, objects, records, today
 
 FIELDS = ("date", "tool", "tool_version", "model", "skill_version", "session", "purpose")
 TOOLS = {"claude-code": "Claude Code", "codex": "Codex", "posit-assistant": "Posit Assistant"}
@@ -28,23 +28,7 @@ def read_rows(root):
     path = root / LOG
     if not path.is_file():
         return []
-    with path.open(encoding="utf-8", newline="") as table:
-        reader = csv.DictReader(table, strict=True)
-        try:
-            columns = reader.fieldnames or []
-            missing = set(FIELDS) - set(columns)
-            if missing:
-                raise ProjectError(f"{path} lacks the columns {', '.join(sorted(missing))}. Restore the header.")
-            if len(columns) != len(FIELDS):
-                raise ProjectError(f"{path} has extra or repeated columns. Review the log before editing.")
-            rows = []
-            for row in reader:
-                if None in row or None in row.values():
-                    raise ProjectError(f"Check the number of fields in {LOG} at line {reader.line_num}.")
-                rows.append(row)
-        except csv.Error as error:
-            raise ProjectError(f"Cannot read {LOG} near line {reader.line_num} ({error}).")
-        return rows
+    return list(records(path, FIELDS, exact=True))
 
 
 def write_rows(root, rows):

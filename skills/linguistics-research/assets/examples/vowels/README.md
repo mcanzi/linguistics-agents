@@ -16,5 +16,8 @@ Researcher answers, “Average the paired differences across speakers.”
 
 Use R 4.6.2 with renv and Quarto 1.10.19. From the project folder run
 `python3 tools/workflow.py reproduce`. Read the steps and result IDs in `study.json`.
+The two R examples share a lockfile. If renv reports that the project is out of sync, check
+`renv::status()` in the restored project. This study leaves lme4 and its dependencies unused.
+Investigate any missing packages or version differences separately.
 Compare the report with `paper.md` and the tables in `output/`.
 In a separate copy change one reported value and rerun. Identify the first difference.

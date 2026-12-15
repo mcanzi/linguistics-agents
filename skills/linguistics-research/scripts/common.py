@@ -3,6 +3,7 @@
 new_project.py copies this file and the scripts that use it into a project's tools/ folder, so every path here is
 taken relative to the project that holds that folder.
 """
+import csv
 import json
 import math
 import os
@@ -14,7 +15,7 @@ from datetime import date
 from pathlib import Path, PurePosixPath
 
 TOOLS = ("common.py", "ai_log.py", "check_project.py", "hook.py", "dependencies.py", "dictionary.py", "study.py",
-         "workflow.py", "anonymous.py", "references.py")
+         "workflow.py", "anonymous.py", "references.py", "evidence.py")
 HOOKS = {
     "claude-code": Path(".claude") / "settings.json",
     "codex": Path(".codex") / "hooks.json",
@@ -129,6 +130,25 @@ def git_root(folder):
         if error.stderr.startswith("fatal: not a git repository ("):
             return None
         raise
+
+
+def records(path, required, exact=False):
+    """Read CSV rows without printing their contents. Logs must also be safe to write back."""
+    with path.open(encoding="utf-8-sig", newline="") as stream:
+        rows = csv.DictReader(stream, strict=True)
+        try:
+            names = rows.fieldnames or []
+            missing = set(required) - set(names)
+            if missing:
+                raise ProjectError(f"{path.name} lacks the columns {', '.join(sorted(missing))}. Restore the header.")
+            if len(set(names)) != len(names) or (exact and len(names) != len(required)):
+                raise ProjectError(f"{path.name} has extra or repeated columns.")
+            for row in rows:
+                if None in row or None in row.values():
+                    raise ProjectError(f"Check the columns in {path.name} at line {rows.line_num}.")
+                yield row
+        except csv.Error as error:
+            raise ProjectError(f"Cannot read {path.name} near line {rows.line_num}: {error}")
 
 
 def objects(path):

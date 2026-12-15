@@ -90,6 +90,20 @@ in advance, or reported with the alternatives that were tried. Analyses that wer
 exploratory, and their results are hypotheses to test on new data. Corpus studies can be preregistered too, before
 the analysis.
 
+## Sensitivity to analysis choices
+
+Ask which alternative the researcher wants to compare and what difference would change their interpretation.
+Record the choice and what they have seen. Keep the primary analysis. For each approved alternative, change
+the specified exclusion, transformation or model term and keep the other choices fixed where possible.
+
+Give each fit a name. Save the retained sample sizes, estimate and uncertainty together and record warnings or
+failed fits. Compare the same contrast in the same units. If the alternatives answer different questions, explain
+the difference before comparing them. Report all attempts and say whether the direction or magnitude changes
+the interpretation. Label choices made after seeing the results as exploratory.
+
+The [reaction time example](../assets/examples/experiment/README.md) fits the same model with and without
+the training participant and checks both reported changes against one table.
+
 ## Reporting
 
 In their review of 400 papers, Meteyard and Davies (2020) found that most reported neither the random effects nor

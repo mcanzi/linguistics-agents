@@ -1,5 +1,12 @@
 # linguistics-agents 0.4.0
 
+* Compared each rebuilt result at its declared step and checked that later steps leave it intact.
+* Checked registered hypotheses against result IDs and dated decisions. Added checks of linked manuscript
+  passages against saved and rebuilt CSV tables.
+* Compared the reaction time estimates with and without training trials and added agent review scenarios.
+* Fixed cleanup of temporary renv libraries on Python 3.9 so it leaves linked package permissions intact.
+* Pinned renv in both R examples and reused the installed copy when its version matches.
+* Moved the software requirements into the skill instructions for compatibility with the Codex validator.
 * Added `references.py`, which compares the title and year of each reference with the record of its DOI at doi.org.
 * Added `workflow.py archive --anonymous`, which finds names, email addresses and paths that identify the authors
   before anonymous review.

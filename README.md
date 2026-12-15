@@ -12,7 +12,7 @@ the paper and show me what changes if a count is wrong.”
 | Example | Research question | Software used here |
 |---|---|---|
 | [corpus](skills/linguistics-research/assets/examples/corpus/README.md) | How often does a rule agree with two simulated pitch accent annotators? | Python and uv |
-| [experiment](skills/linguistics-research/assets/examples/experiment/README.md) | How does frequency predict reaction time after excluding training trials? | R 4.6.2, renv, lme4 and Quarto 1.10.19 |
+| [experiment](skills/linguistics-research/assets/examples/experiment/README.md) | Does the relationship between frequency and reaction time change when we exclude training trials? | R 4.6.2, renv, lme4 and Quarto 1.10.19 |
 | [vowels](skills/linguistics-research/assets/examples/vowels/README.md) | How does vowel duration vary with final consonant voicing? | R 4.6.2, renv, Quarto 1.10.19 and Praat 6.4.67 |
 
 All three studies include CSV exports from [simling](https://github.com/mcanzi/simling) 0.2.0, a dictionary,
@@ -55,8 +55,20 @@ The temporary folder keeps copies separate but cannot restrict what the code doe
 | `preview` | Reads the plan and settings without running study commands, restoring packages or opening input data. |
 | `doctor` | Project tools, requested hook settings and required programs |
 | `check` | Project files, session purposes, package pins and data documentation. With a study plan it also checks input hashes, expected files and the decision record. |
-| `reproduce` | Rebuilds the declared results in a temporary folder and compares each with its reference file. |
+| `reproduce` | Compares each result with its reference file at the step that produces it and checks for later changes. |
 | `archive` | Lists files for review. Add `--output study.zip` to prepare a local copy, or `--anonymous` to find names, email addresses and paths that identify the authors before anonymous review. |
+
+### Checking hypotheses and reported values
+
+For a [registered study](skills/linguistics-research/references/preregistration.md), list the original hypothesis IDs
+in `study.json` and include `preregistration.csv` in its source files. The check reports missing hypotheses,
+unknown result IDs and departures without a dated entry in `decisions.md`.
+
+To check [reported values](skills/linguistics-research/references/writing.md#numbers-and-results), link passages
+of a rendered Markdown or text manuscript to CSV rows. The experiment example links the sample size, model
+estimates and sensitivity analysis. Try swapping the two percentages in a copy of `paper.md` and run
+`python3 tools/workflow.py check`. It should flag both passages. Only linked passages are checked.
+The researcher reviews the links and the interpretation.
 
 `python3 tools/references.py` compares the title and year of each reference in `paper/*.bib` with the record of
 its DOI at doi.org. Only the DOIs leave the computer.
@@ -145,6 +157,7 @@ personal information. After a new version of the skill, ask the agent to update 
 
 The inventory checks for repeated code blocks, unused Python imports and broken local links.
 The test suite uses temporary projects. Installing uv also enables the test that rebuilds an extracted corpus archive.
+Use the [agent trials](tests/scenarios.md) to check how an agent handles research decisions and missing evidence.
 
 ```sh
 python3 inventory.py --check

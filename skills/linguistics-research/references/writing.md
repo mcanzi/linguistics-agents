@@ -8,6 +8,31 @@ Generate every result with inline code in Quarto or import tables and values fro
 ([reproducibility.md](reproducibility.md)). A claim about the results is checked against the output of the final models
 before it goes into the text.
 
+For a rendered Markdown or plain text manuscript, add a `claims` object to `study.json`. Each entry names
+two result IDs, one for the paper and one for a CSV table. For example, the
+[experiment](../assets/examples/experiment/study.json) checks the number of excluded trials.
+
+```json
+{
+  "training": {
+    "paper": "paper",
+    "result": "removed",
+    "where": {"rule": "training"},
+    "text": "excluded {observations} trials."
+  }
+}
+```
+
+In `where`, give column names and exact text values that select one row. Use `{}` for a table with one row.
+In `text`, surround numeric fields with enough of the passage to identify it once. Use `{observations}` for
+the value as written in the CSV or `{estimate:.2f}` for two decimal places. A passage can use several fields,
+for example `Duration was {estimate:.2f} ms (95% CI [{lower:.2f}, {upper:.2f}]).` Save converted units and
+percentages in the table before linking them.
+
+`check` compares the saved files. `reproduce` also compares the rebuilt files, even when the CSV has a
+tolerance. Spaces and line breaks count as one space. Check unlinked numbers, the interpretation of the
+results and the final typeset copy by hand. Review the links themselves when the manuscript changes.
+
 ## References
 
 Check each reference against its DOI or publisher's page. Verify quotations against the source itself.
