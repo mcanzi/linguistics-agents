@@ -65,6 +65,8 @@ origin: ../analysis/01_preprocessing.qmd
 tables:
   - name: formants
     label: Formant measurements
+    source:
+      parquet: formants.parquet
     description: One row per vowel token, measured at the vowel midpoint.
     columns:
       - name: speaker
@@ -85,6 +87,8 @@ tables:
         type: boolean
   - name: speakers
     label: Speakers
+    source:
+      parquet: speakers.parquet
     description: One row per speaker.
     columns:
       - name: speaker
@@ -102,20 +106,19 @@ and never guess. A table's name is the stem of its file (`formants` for `data/fo
 the code that made the data, relative to the dictionary. A column that has to hold personal data gets
 `display: restricted` and made-up examples.
 
-Run `validate-spec` to check the dictionary. For Parquet files, `draft` creates a starting dictionary
-and `validate-data` checks the values. Use `render` for an HTML page or `skill-create` for agent instructions.
+For the example above, put both Parquet files beside the dictionary. Paths under `source` are relative
+to the dictionary. For CSV and TSV, omit the Parquet entries and use `check_project.py` to compare headers.
 
 ```sh
 uv tool install data-dict-yaml
 data-dict validate-spec data/data-dict.yaml
-data-dict draft data/formants.parquet -o data/data-dict.yaml
 data-dict validate-data data/data-dict.yaml
 data-dict render data/data-dict.yaml -o output/data-dict.html
-data-dict skill-create
 ```
 
-`validate-data` and `validate-meta` find the data through a `source: {parquet: formants.parquet}` entry in each
-table. `check_project.py` runs `validate-spec` when the tool is installed. R users can use the `datadict` package.
+`check_project.py` runs `validate-spec` when available. Run `validate-data` separately to check Parquet
+values. To start a new dictionary, run `data-dict draft data/formants.parquet data/speakers.parquet -o data/draft.yaml`
+and review the draft before copying entries. R users can use the `datadict` package.
 
 ## Comparing versions of a table
 
@@ -133,11 +136,13 @@ committing the plan.
 ## Sharing and citing data
 
 Reproducible research gives others the original data, so that they can check the analysis. A replication collects
-new data (Berez-Kroeker et al. 2018). Of the empirical articles from 2018 and 2019 in
-the sample of Bochynska et al. (2023), 3.6% of those with new data shared the raw data and 3 of 188 shared the
-analysis script, and data offered only on request were counted as not accessible. Put the derived data and the code
-in a general repository such as Zenodo, OSF or Dataverse, or one for linguistics such as TROLLing, IRIS or
-CLARIN. Data that cannot be shared, such as recordings without consent for sharing, are declared in the paper with
+new data (Berez-Kroeker et al. 2018). Bochynska et al. (2023) found a statement or link about raw data
+in 5 of 139 articles with primary data (3.6%) published in 2018 and 2019. They checked access separately
+and counted data available only on request as inaccessible. Of the 188 empirical articles from those years,
+3 shared an analysis script.
+
+Put the derived data and the code in a general repository such as Zenodo, OSF or Dataverse,
+or one for linguistics such as TROLLing, IRIS or CLARIN. Data that cannot be shared, such as recordings without consent for sharing, are declared in the paper with
 the reason, and their metadata are shared. Derived data are often easier to anonymise than raw data, for example
 with ages in bands.
 

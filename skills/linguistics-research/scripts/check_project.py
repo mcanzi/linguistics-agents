@@ -28,7 +28,9 @@ PERSONAL = {
 }
 RECORDINGS = {".wav", ".mp3", ".flac", ".m4a", ".aac", ".ogg", ".aif", ".aiff", ".mp4", ".mov", ".avi", ".mkv",
               ".webm"}
-DATA = {*TABLES, ".parquet", ".feather", ".arrow", ".rds", ".rda", ".rdata", ".xlsx", ".xls", ".sav", ".dta"}
+BINARY_TABLES = {".parquet", ".feather", ".arrow", ".rds", ".rda", ".rdata", ".xlsx", ".xls", ".xlsm", ".xlsb",
+                 ".ods", ".sav", ".dta"}
+DATA = {*TABLES, *BINARY_TABLES}
 MEGABYTE = 1024 * 1024
 WORD = re.compile(r"[^a-z0-9]+")
 
@@ -103,10 +105,10 @@ def read_index(root, snapshot, names):
                 raise ProjectError("Git could not read the staged files.")
 
 
-def problems(root, scope="staged"):
+def problems(root, scope="staged", declared=()):
     config = load_config(root)
     if scope == "all":
-        names = [name for name in files(root, scope) if (root / name).is_file()]
+        names = [name for name in sorted(set(files(root, scope)).union(declared)) if (root / name).is_file()]
         return raw_checks(root, config) + inspect_files(root, config, names, names, {})
     tracked = set(listed(git(root, "ls-files", "-z")))
     changed = set(files(root, scope))
@@ -150,8 +152,8 @@ def inspect_files(root, config, everything, names, sizes):
     for name in names:
         path = root / name
         if inside(path, raw):
-            found.append(f"{name} is raw data, which stays out of git: unstage it with "
-                         f"`git restore --staged \"{name}\"` and check that {config['raw']}/ is in .gitignore.")
+            found.append(f"{name} is raw data, which stays out of git. Ask the researcher to unstage it "
+                         f"and check that {config['raw']}/ is in .gitignore.")
             continue
         size = (sizes[name] if sizes else path.stat().st_size) / MEGABYTE
         if size > limit:
@@ -161,12 +163,17 @@ def inspect_files(root, config, everything, names, sizes):
         fields = header(path) if kind in TABLES else None
         if not reviewed(name, config):
             personal = sorted({WORD.sub("_", x.lower()).strip("_") for x in fields or []} & PERSONAL)
-            if personal:
-                found.append(f"{name} has columns that may hold personal data ({', '.join(personal)}): ask the "
-                             f"researcher. If the file holds none, they add it to \"reviewed\" in {CONFIG}.")
-            if kind in RECORDINGS and config.get("personal_data", True):
-                found.append(f"{name} is a recording, and recordings of people are personal data: ask the "
-                             f"researcher. If it may be shared, they add it to \"reviewed\" in {CONFIG}.")
+            if kind in BINARY_TABLES:
+                reason = "cannot be checked for personal data automatically"
+            elif personal:
+                reason = f"has columns that may hold personal data ({', '.join(personal)})"
+            elif kind in RECORDINGS and config.get("personal_data", True):
+                reason = "is a recording, and recordings of people are personal data"
+            else:
+                reason = ""
+            if reason:
+                found.append(f'{name} {reason}. Ask the researcher to check it. Only they can add it to '
+                             f'"reviewed" in {CONFIG} if it may be shared.')
         if kind in DATA and name.startswith("data/"):
             found.extend(compare(name, fields, dictionary))
     project = [name for name in everything if not inside(root / name, raw)]

@@ -6,13 +6,13 @@ Describe the study, research question and data in one paragraph. Include a conta
 
 | Path | Holds |
 |---|---|
-| `analysis/` | Quarto documents, numbered in the order they run (`01_preprocessing.qmd`, `02_models.qmd`) |
+| `analysis/` | Quarto documents or scripts numbered in the order they run (`01_preprocessing.qmd`, `02_models.qmd`) |
 | {{code}} | functions that several documents share |
 | `data/` | derived data, described in `data/data-dict.yaml` |
 | `data/raw/` | original files, kept read-only and outside Git |
 | `output/` | tables the code writes |
 | `figures/` | figures the code draws |
-| `paper/` | the manuscript and its references |
+| `paper/` | {{manuscript}} |
 | `tools/` | checks and hooks for coding agents |
 | `decisions.md` | analytic decisions, with dates and reasons |
 | `ai_usage.csv` | the AI tools, versions and models used, one row per session |

@@ -6,21 +6,29 @@ without an agent or an AI account.
 
 ## Try a study
 
-Ask the agent, “Walk me through the simling corpus example. Explain how the rule labels a word, then reproduce
+Ask the agent, “Walk me through the simling agreement example. Explain how the rule labels a word, then reproduce
 the paper and show me what changes if a count is wrong.”
 
 | Example | Research question | Software used here |
 |---|---|---|
-| [corpus](skills/linguistics-research/assets/examples/corpus/README.md) | How often does a rule agree with two simulated pitch accent annotators? | Python and uv |
+| [agreement](skills/linguistics-research/assets/examples/agreement/README.md) | How often does a rule agree with two simulated pitch accent annotators? | Python and uv |
 | [experiment](skills/linguistics-research/assets/examples/experiment/README.md) | Does the relationship between frequency and reaction time change when we exclude training trials? | R 4.6.2, renv, lme4 and Quarto 1.10.19 |
 | [vowels](skills/linguistics-research/assets/examples/vowels/README.md) | How does vowel duration vary with final consonant voicing? | R 4.6.2, renv, Quarto 1.10.19 and Praat 6.4.67 |
 
 All three studies include CSV exports from [simling](https://github.com/mcanzi/simling) 0.2.0, a dictionary,
-analytic decisions, code, expected tables and a short manuscript. You can try them without installing simling.
+analytic decisions, code, expected tables, a figure and a short manuscript. You can try them without installing simling.
+Each example uses the [project layout](skills/linguistics-research/references/project.md). Git ignores the
+original CSV in `data/raw/`. The example archive includes it so others can reproduce the study.
+
+You can try the R examples with your current R version. If it differs from the reference version, the
+workflow warns you and continues. The recorded packages must still work with your R version, and the same
+result checks apply. Research projects and CI require the exact R version in `renv.lock`. The workflow
+never installs or switches R.
+
 From the repository root, choose a new folder outside any Git repository.
 
 ```sh
-python3 skills/linguistics-research/scripts/new_project.py ../accent-study --example corpus
+python3 skills/linguistics-research/scripts/new_project.py ../accent-study --example agreement
 cd ../accent-study
 python3 tools/workflow.py preview
 python3 tools/workflow.py doctor
@@ -28,8 +36,9 @@ python3 tools/workflow.py check
 python3 tools/workflow.py reproduce
 ```
 
-Open `paper.md` and compare the agreement rates with `output/agreement.csv`. The two simulated coders agree
-more often with each other than either agrees with the rule. In a disposable copy, change a count and run
+Compare the agreement rates in `paper/paper.md` and `figures/agreement.svg` with `output/agreement.csv`.
+The two simulated coders agree more often with each other than either agrees with the rule.
+In a disposable copy, change a count and run
 `reproduce` again. The report should flag the table. The reference files remain available for inspection.
 
 ## Working on your own study
@@ -66,7 +75,7 @@ unknown result IDs and departures without a dated entry in `decisions.md`.
 
 To check [reported values](skills/linguistics-research/references/writing.md#numbers-and-results), link passages
 of a rendered Markdown or text manuscript to CSV rows. The experiment example links the sample size, model
-estimates and sensitivity analysis. Try swapping the two percentages in a copy of `paper.md` and run
+estimates and sensitivity analysis. Try swapping the two percentages in a copy of `paper/paper.md` and run
 `python3 tools/workflow.py check`. It should flag both passages. Only linked passages are checked.
 The researcher reviews the links and the interpretation.
 
@@ -79,9 +88,15 @@ numeric tolerances, access restrictions, archive contents and independent review
 ## Privacy and tool support
 
 Active hooks flag common attempts to read personal raw files, alter raw data or commit sensitive columns.
-The checks inspect file names, commands and table headers. They cannot establish that data are anonymous or
+The checks inspect file names, commands and CSV and TSV headers. Recognised binary tables such as Excel
+and Parquet files require [researcher review](skills/linguistics-research/references/privacy.md).
+The checks cannot establish that data are anonymous or
 prevent every disclosure. Keep identifiers outside the project. Have the researcher review what the model can
 see, including script output, before using an agent with confidential material.
+
+Setup stops if a symbolic link redirects a folder or file it manages. The workflow checks files listed
+in the study plan outside the raw data folder even when Git ignores them. Review the archive list before
+sharing. Adding a file to `.gitignore` does not exclude it from the archive.
 
 The tests exercise the hook scripts with simulated Claude Code, Codex and Posit Assistant events.
 Live activation depends on the application and its trust settings. Confirm a session ID and a new row in
@@ -107,10 +122,16 @@ claude plugin install linguistics-research@linguistics-agents
 
 ### Copying the skill folder
 
-Copy the skill folder to where the tool reads skills. For Claude Code that is `~/.claude/skills/`, for Codex and
-Posit Assistant `~/.agents/skills/`, for a single project `.agents/skills/` in the project, and for GitHub Copilot
-`.github/skills/` in the project. The folder comes from a clone of the repository or from `linguistics-research.zip`
-of the latest release.
+Copy the skill folder from a clone of the repository or extract it from the latest release of `linguistics-research.zip`.
+
+| Tool or scope | Destination |
+|---|---|
+| Claude Code | `~/.claude/skills/` |
+| Codex and Posit Assistant | `~/.agents/skills/` |
+| A single project | `.agents/skills/` in the project |
+| GitHub Copilot | `.github/skills/` in the project |
+
+Codex and Posit Assistant share one copy. To install it from a clone, run these commands.
 
 ```sh
 git clone https://github.com/mcanzi/linguistics-agents.git
@@ -131,7 +152,7 @@ cp -R linguistics-agents/skills/linguistics-research ~/.agents/skills/
 | `AGENTS.md` and `README.md` | Project instructions and steps for collaborators |
 | `decisions.md` | Alternatives, agreed decisions, reasons, timing and deviations |
 | `ai_usage.csv` | Coding assistance, one row per session. Use `python3 tools/ai_log.py disclosure` to summarise it. |
-| `data/data-dict.yaml` | Definitions of derived tables and their columns |
+| `data/data-dict.yaml` | Definitions of derived tables and their columns. The examples also describe their simulated inputs. |
 | `study.json` | Input provenance, source files, commands and result IDs, added when the analysis is ready |
 | `tools/` | Scripts and settings. The researcher reviews privacy exceptions. |
 
@@ -149,14 +170,27 @@ Try one of these requests.
 - "My model gives a convergence warning. What are the options?"
 - "Write the statement on AI use for the paper."
 
-The skill asks for the title, analysis language and tools in use. It also asks whether the raw data include
-personal information. After a new version of the skill, ask the agent to update the project's tools. It runs
+The skill asks for the title, analysis language, tools in use and whether the raw data include personal information.
+Quarto is the recommended [manuscript format](skills/linguistics-research/references/writing.md#manuscript-format)
+and the default for new projects. Inline code updates results when you render the paper, and one source can
+produce Word, PDF or Markdown. To choose another format, pass `--manuscript word`, `--manuscript latex` or
+`--manuscript markdown` at setup. If you write directly in Word, check the numbers manually.
+Word cannot run inline R or Python code, and the workflow cannot check passages in `.docx` files.
+
+After a new version of the skill, ask the agent to update the project's tools. It runs
 `new_project.py --update`.
 
 ## Tests
 
 The inventory checks for repeated code blocks, unused Python imports and broken local links.
-The test suite uses temporary projects. Installing uv also enables the test that rebuilds an extracted corpus archive.
+The test suite uses temporary projects. GitHub Actions rebuilds all three examples from extracted archives
+on pushes to `main`, pull requests and published releases. A mismatch stops the release job from attaching
+the skill zip.
+
+To run the archive tests locally, install uv for agreement. For experiment and vowels, use R with renv,
+Quarto and Praat. Put `Rscript`, `quarto` and `praat` on `PATH` and set
+`TEST_R_EXAMPLES=1` before running the suite.
+
 Use the [agent trials](tests/scenarios.md) to check how an agent handles research decisions and missing evidence.
 
 ```sh

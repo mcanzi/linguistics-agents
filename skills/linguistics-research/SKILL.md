@@ -17,6 +17,8 @@ you use them. Before installing software or changing many files, explain what th
 
 `new_project.py` copies these rules into `AGENTS.md` for new projects. They also apply to existing projects.
 
+- Never install, replace or switch R versions without the researcher's explicit consent, even for one run.
+  Report any version warning and whether the results matched.
 - The researcher makes the analytic decisions. Explain the options for exclusions, outliers, transformations,
   model structure, random effects, multiple comparisons and departures from a preregistration. Record each
   decision in `decisions.md` with the date, alternatives, reason, approver, registration and results already seen.
@@ -62,17 +64,24 @@ their agent to work this way in every project.
 
 ## Learning the workflow
 
-For a guided example choose `corpus`, `experiment` or `vowels`. Run
-`python3 scripts/new_project.py FOLDER --example corpus` from the skill folder, using a new folder outside
+For a guided example choose `agreement`, `experiment` or `vowels`. Run
+`python3 scripts/new_project.py FOLDER --example agreement` from the skill folder, using a new folder outside
 a repository. Explain the question, choices and outputs using the example README. Follow
 [replication.md](references/replication.md) to reproduce it. All observations come from simling.
 
 ## New and existing projects
 
 1. Ask the researcher for the project's title, the language of the analysis (R, Python or both), whether the raw
-   data hold personal data, and which agent tools they and their collaborators use.
+   data hold personal data, and which agent tools they and their collaborators use. Ask how they want to write
+   the paper. Recommend Quarto by default because inline code updates results when the paper is rendered
+   and the same source can produce Word, PDF or Markdown. Respect the researcher's choice of writing format.
+   If they choose Word, ask whether they want to edit the manuscript directly in Word or
+   [render it from Quarto](references/writing.md#manuscript-format).
+   Explain that Word cannot run inline R or Python code and the workflow cannot check numbers in a `.docx`.
+   The analysis can still be reproduced.
 2. Run `python3 scripts/new_project.py FOLDER --title "..." --language r --personal-data yes --harness claude-code`,
-   with `--harness` once for each tool (`claude-code`, `codex`, `posit-assistant`). It preserves existing
+   with `--harness` once for each tool (`claude-code`, `codex`, `posit-assistant`). Add `--manuscript` with
+   `word`, `quarto`, `latex` or `markdown` if chosen. Record the choice in the README. Setup preserves existing
    research files, merges hook settings and stops if the folder is inside another Git repository.
 3. Read [project.md](references/project.md) and [git.md](references/git.md). Set up renv or uv following
    [reproducibility.md](references/reproducibility.md). Fill in the project details with the researcher.

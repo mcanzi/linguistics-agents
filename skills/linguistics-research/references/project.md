@@ -11,7 +11,7 @@ the researcher, one at a time, and never move raw data without their agreement.
 
 | Path | Holds |
 |---|---|
-| `analysis/` | Quarto documents, numbered in execution order, such as `01_preprocessing.qmd`, `02_models.qmd` |
+| `analysis/` | Quarto documents or scripts numbered in execution order, such as `01_preprocessing.qmd`, `02_models.qmd` |
 | `R/` or `src/` | functions that more than one document uses |
 | `data/raw/` | original files, kept read-only and outside Git |
 | `data/` | derived data, each table described in `data/data-dict.yaml` |
@@ -23,8 +23,8 @@ the researcher, one at a time, and never move raw data without their agreement.
 | `decisions.md` | analytic decisions, with dates, reasons and who made them |
 | `ai_usage.csv` | the AI tools, versions and models used, one row per session |
 
-A project that uses Quarto gets a `_quarto.yml` in its root, which runs every document from the project root and
-renders them in order.
+For a Quarto project, add `_quarto.yml` to the project root. The following settings run each document from
+that folder and render the documents in the order listed.
 
 ```yaml
 project:
@@ -34,8 +34,8 @@ project:
     - analysis/02_models.qmd
 ```
 
-Paths in code are then relative to the project root (`data/raw/recordings.csv`). Code never changes the working
-directory and never uses absolute paths, which hold the researcher's user name and break on every other computer.
+Use paths relative to the project root (`data/raw/recordings.csv`). Keep the working directory fixed.
+Absolute paths can reveal the researcher's user name and fail on another computer.
 
 ## Names
 

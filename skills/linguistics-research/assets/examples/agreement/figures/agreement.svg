@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="292" style="font: 15px sans-serif; fill: #192d43">
+  <rect width="100%" height="100%" fill="white" />
+  <text x="20" y="32" style="font-size: 18px">Agreement on accent presence by speaking style</text>
+  <g transform="translate(0 70)">
+    <text x="20">read</text>
+    <text x="144">accent_1 versus accent_2</text>
+    <rect x="366" y="-14" width="300" height="18" fill="#e5edf0" />
+    <rect x="366" y="-14" width="265.9" height="18" fill="#137970" />
+    <text x="680">88.6%</text>
+  </g>
+  <g transform="translate(0 106)">
+    <text x="20">read</text>
+    <text x="144">accent_1 versus rule</text>
+    <rect x="366" y="-14" width="300" height="18" fill="#e5edf0" />
+    <rect x="366" y="-14" width="134.9" height="18" fill="#137970" />
+    <text x="680">45.0%</text>
+  </g>
+  <g transform="translate(0 142)">
+    <text x="20">read</text>
+    <text x="144">accent_2 versus rule</text>
+    <rect x="366" y="-14" width="300" height="18" fill="#e5edf0" />
+    <rect x="366" y="-14" width="137.6" height="18" fill="#137970" />
+    <text x="680">45.9%</text>
+  </g>
+  <g transform="translate(0 178)">
+    <text x="20">spontaneous</text>
+    <text x="144">accent_1 versus accent_2</text>
+    <rect x="366" y="-14" width="300" height="18" fill="#e5edf0" />
+    <rect x="366" y="-14" width="252.4" height="18" fill="#137970" />
+    <text x="680">84.1%</text>
+  </g>
+  <g transform="translate(0 214)">
+    <text x="20">spontaneous</text>
+    <text x="144">accent_1 versus rule</text>
+    <rect x="366" y="-14" width="300" height="18" fill="#e5edf0" />
+    <rect x="366" y="-14" width="144.1" height="18" fill="#137970" />
+    <text x="680">48.0%</text>
+  </g>
+  <g transform="translate(0 250)">
+    <text x="20">spontaneous</text>
+    <text x="144">accent_2 versus rule</text>
+    <rect x="366" y="-14" width="300" height="18" fill="#e5edf0" />
+    <rect x="366" y="-14" width="138.8" height="18" fill="#137970" />
+    <text x="680">46.3%</text>
+  </g>
+</svg>

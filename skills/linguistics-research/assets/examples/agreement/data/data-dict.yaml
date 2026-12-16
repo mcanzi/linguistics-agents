@@ -1,6 +1,7 @@
 $version: 0.1.0
 $learn_more: https://data-dict.tidyverse.org/
-name: corpus
+name: agreement
+description: Simulated raw observations from data/raw/tobi_agreement.csv.
 tables:
   - name: tobi_agreement
     columns:

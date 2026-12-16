@@ -1,5 +1,18 @@
 # linguistics-agents 0.4.0
 
+* The privacy check now flags Excel files and other recognised binary tables for researcher review.
+* Corrected the data dictionary, Git recovery steps, package and cache instructions, and guidance on
+  mixed models, vowel normalisation and experiment timing.
+* Local teaching examples now warn about a different R version and continue with the selected R.
+  Research projects and CI still require the recorded version.
+* Added automatic checks that rebuild the experiment and vowels archives with R, Quarto and Praat on GitHub Actions.
+* Setup now stops before writing through symbolic links or changing permissions in a linked raw data folder.
+* The workflow now checks study files outside the raw data folder even when Git ignores them.
+* Renamed the ToBI example from `corpus` to `agreement`.
+* Recommended Quarto as the default manuscript format for new projects. Researchers can also choose Word,
+  LaTeX or Markdown. New READMEs explain how to check results in the chosen format.
+* Moved the three examples into the standard project folders and added a reproducible figure to each.
+  The simulated inputs are read only and stay outside Git. Example archives include the original CSVs.
 * Compared each rebuilt result at its declared step and checked that later steps leave it intact.
 * Checked registered hypotheses against result IDs and dated decisions. Added checks of linked manuscript
   passages against saved and rebuilt CSV tables.

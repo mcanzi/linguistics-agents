@@ -78,17 +78,21 @@ care about random effects as in [statistics.md](statistics.md).
 
 ## Vowel normalisation
 
-Comparing speakers needs normalised formants. Flynn and Foulkes compared twenty methods on twenty speakers from
-Nottingham. Every method improved on raw Hz values. Vowel-extrinsic, formant-intrinsic, speaker-intrinsic methods,
-such as Lobanov, Gerstman and Watt and Fabricius, did best, and vowel-intrinsic methods such as Bark, Mel, ERB and
-log scales did poorly. Lobanov's method is a z-score for each speaker and formant.
+Choose a method according to which speaker differences the study aims to preserve. Flynn and Foulkes
+(2011) compared 20 methods on 20 Nottingham speakers. All reduced variation in vowel space area
+relative to raw Hz on their measure. The ranking depended on whether they measured area or overlap.
+
+Lobanov normalisation standardises each formant separately within each speaker. In this example,
+missing F1 values stay missing. A speaker with fewer than two observations or no variation has no
+defined z-scores. Check these speakers and their vowel coverage before analysis.
 
 ```r
-tokens |>
-  dplyr::mutate(f1_lobanov = (f1_hz - mean(f1_hz)) / sd(f1_hz), .by = speaker)
+tokens <- tokens |>
+  dplyr::mutate(f1_lobanov = {
+    spread <- sd(f1_hz, na.rm = TRUE)
+    if (is.na(spread) || spread == 0) NA_real_ else (f1_hz - mean(f1_hz, na.rm = TRUE)) / spread
+  }, .by = speaker)
 ```
-
-Which method fits depends on the question. The researcher chooses the method and names it in the paper.
 
 ## Sources
 

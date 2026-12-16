@@ -24,5 +24,5 @@ or condition when that comparison was planned.
 
 Save the final label separately with the adjudicator, reason and references to the original rows. Keep independent
 agreement scores from before adjudication. If the manual changes, identify and recode affected units under the new
-version. For automated labels also follow [llms.md](llms.md). The corpus example compares an explicit positional
+version. For automated labels also follow [llms.md](llms.md). The agreement example compares an explicit positional
 rule with each simulated coder.

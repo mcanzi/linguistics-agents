@@ -41,31 +41,38 @@ Bayesian models (`brms`) are an option when the researcher wants them, with prio
 
 ## Convergence and singular fits
 
-Report warnings and discuss the options with the researcher before dropping terms. Follow the lme4 guidance
-in order.
+Report warnings and discuss the options with the researcher before dropping terms. For convergence
+warnings in an `lme4` linear mixed model, try the following checks.
 
 1. Check the model specification and the data for coding errors, too few observations per level, predictors on very
    different scales.
 2. Centre and scale continuous predictors.
 3. Tighten the optimiser's tolerances.
 4. Restart the fit from the estimates it reached using `update(fit, start = getME(fit, "theta"))`.
-5. Fit the model with every available optimiser, `allFit(fit)`. If they all reach nearly identical estimates,
-   the warning is a false positive. With large data sets warnings also appear for fits that are fine.
+5. Fit the model with every available optimiser, `allFit(fit)`. Agreement on the likelihood
+   and parameter estimates across optimisers suggests a false alarm. Report failed fits too.
 
-A singular fit (`isSingular(fit)`) means that some variance is estimated as zero or some correlation as plus or
-minus one. The data cannot estimate that part of the structure. Options to put to the researcher include removing
-the correlation between random effects, removing the slope with the smallest variance, or a Bayesian model with
-weakly informative priors. Each fitted model, its warnings and the reason for the next step go into the analysis
+A model can converge and still be singular. `lme4::isSingular(fit)` checks whether a random effect or
+a linear combination of random effects has estimated variance near zero. With three or more random
+effects for a grouping factor, individual variances can be positive and all correlations well inside
+the range from −1 to 1. Use `lme4::rePCA(fit)` to inspect the estimated variation along each component.
+Discuss which slopes and correlations the design supports before simplifying the model.
+Each fitted model, its warnings and the reason for the next step go into the analysis
 document and `decisions.md`. In a preregistered study, the plan fixes the order of these steps in advance
 ([experiments.md](experiments.md)).
 
 ## Model comparison and p values
 
-- Compare nested models that differ either in their fixed effects or in their random effects, never in both.
-  `anova(fit_reduced, fit_full)` refits them with maximum likelihood, as fixed effects need. Models that differ only
-  in their random effects are compared as fitted with REML using `anova(fit_reduced, fit_full, refit = FALSE)`.
-- Report p values of the final model fitted with REML, from the t distribution with Satterthwaite or Kenward-Roger
-  degrees of freedom (`lmerTest`).
+For Gaussian linear mixed models fitted with `lmer()`, use the same observations and response in both models.
+
+- To compare nested fixed effects, keep the random effects unchanged. `anova(fit_reduced, fit_full)`
+  refits REML fits by maximum likelihood by default.
+- With identical fixed effects, two nested random effects structures fitted by REML can be compared
+  with `anova(fit_reduced, fit_full, refit = FALSE)`. A variance of zero lies on the boundary, so the
+  usual chi-squared approximation for a likelihood ratio test can be inaccurate.
+- For tests of fixed effects in the final REML fit, report the degrees of freedom method, such as
+  Satterthwaite or Kenward-Roger in `lmerTest`. For generalised mixed models, choose a test suited
+  to the fitted model and report its assumptions.
 - Planned contrasts and their correction for multiple comparisons (`emmeans`) are decided in advance by the
   researcher.
 
@@ -106,8 +113,8 @@ the training participant and checks both reported changes against one table.
 
 ## Reporting
 
-In their review of 400 papers, Meteyard and Davies (2020) found that most reported neither the random effects nor
-the model formula. Their reporting guidance covers the following points.
+Meteyard and Davies (2020) sampled 400 papers and excluded 17. Their reporting guidance covers
+the following points.
 
 - The software and package versions, data cleaning, exclusions with their counts, and transformations.
 - Any power analysis done in advance, with the effect sizes and variances it assumed.

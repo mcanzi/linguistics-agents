@@ -19,6 +19,21 @@ class CheckProjectTest(unittest.TestCase):
         done = self.check()
         self.assertIn("(email)", done.stdout)
 
+    def test_unreadable_table_formats_require_review(self):
+        names = ("survey.XLSX", "survey.xls", "survey.parquet")
+        for name in names:
+            write(self.root / name, "")
+        git(self.root, self.env, "add", *names)
+        for reviewed, status in (([], 1), (["survey.*"], 0)):
+            configure(self.root, reviewed=reviewed)
+            for args in ((), ("--all",)):
+                done = self.check(*args)
+                self.assertEqual(done.returncode, status, done.stdout + done.stderr)
+                if not reviewed:
+                    for name in names:
+                        self.assertIn(name, done.stdout)
+                    self.assertIn("reviewed", done.stdout)
+
     def test_notebooks_and_requirements(self):
         for name, code in [("paper.qmd", "```{python}\n1\n```"), ("a.ipynb", '{"metadata":{"kernelspec":{"language":"python"}}}')]:
             path = write(self.root / name, code)
@@ -74,6 +89,7 @@ class CheckProjectTest(unittest.TestCase):
         self.assertEqual(self.check("--all").returncode, 0)
 
     def test_tables_named_by_path_from_the_data_folder_count_as_described(self):
+        configure(self.root, reviewed=["data/vot.parquet"])
         write(self.root / "data" / "vot.parquet", "PAR1")
         write(self.root / "data" / "data-dict.yaml", "$version: 0.1.0\ntables:\n  - name: stops\n    source:\n"
               "      parquet: vot.parquet\n    columns: []\n")

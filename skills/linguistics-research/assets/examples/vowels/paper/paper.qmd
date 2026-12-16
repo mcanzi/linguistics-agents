@@ -6,15 +6,7 @@ execute:
 ---
 
 ```{r}
-tokens <- read.csv("data/vowel_duration.csv")
-measures <- read.csv("output/intervals.csv")
-stopifnot(identical(measures$token, paste(tokens$speaker, tokens$word, sep = "_")),
-          all(abs(measures$duration_ms - tokens$duration) < 1e-5))
-tokens$ms <- measures$duration_ms
-means <- aggregate(ms ~ speaker + voicing, tokens, mean)
-pairs <- reshape(means, idvar = "speaker", timevar = "voicing", direction = "wide")
-contrast <- mean(pairs$ms.voiced - pairs$ms.voiceless)
-write.csv(means, "output/speakers.csv", row.names = FALSE)
+source("analysis/03_duration.R")
 ```
 
 How did vowel duration differ by final consonant voicing? We converted the simulated

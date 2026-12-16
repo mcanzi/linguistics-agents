@@ -14,18 +14,24 @@ from stat import S_IWUSR
 import ai_log
 from anonymous import identifying
 from check_project import inspect_files, problems
-from common import (CONFIG, DECISIONS, HOOKS, LOG, ROOT, TOOLS, ProjectError, entry, git, has_git,
+from common import (CONFIG, DECISIONS, HOOKS, LOG, ROOT, TOOL_PATHS, ProjectError, entry, git, has_git,
                     hook_groups, inside, load_config, managed_hook, raw_checks)
 from dependencies import dependencies
 from evidence import manuscript, registration
 from study import PLAN, checksum, difference, local, read_plan, study_files
 
-RECORDS = ("LICENSE", LOG.as_posix(), CONFIG.as_posix(), *("tools/" + name for name in TOOLS))
+RECORDS = ("LICENSE", LOG.as_posix(), CONFIG.as_posix(), *TOOL_PATHS)
 RESTORE = """
 libraries <- .libPaths()
 renv::load(project = getwd(), quiet = TRUE)
 lock <- renv::lockfile_read()
-if (as.character(getRversion()) != lock$R$Version) stop("Install R ", lock$R$Version)
+current <- as.character(getRversion())
+message("Running R ", current)
+if (current != lock$R$Version) {
+    mismatch <- paste0("renv.lock specifies R ", lock$R$Version, ". Running R ", current, ".")
+    if (!identical(commandArgs(trailingOnly = TRUE), "example")) stop(mismatch)
+    warning(mismatch, " Continuing the teaching example with the same package and result checks.", call. = FALSE)
+}
 if (length(lock$Packages)) {
     renv::hydrate(packages = names(lock$Packages), sources = libraries, prompt = FALSE, report = FALSE)
 }
@@ -54,9 +60,9 @@ def doctor(config):
     print("Python", sys.version.split()[0])
     if repository and not git(ROOT, "remote").strip():
         print("No Git remote: the history exists only on this computer. Back up the project folder.")
-    for name in TOOLS:
-        if not (ROOT / "tools" / name).is_file():
-            issues.append(f"Missing tools/{name}. Run new_project.py --update.")
+    for name in TOOL_PATHS:
+        if not (ROOT / name).is_file():
+            issues.append(f"Missing {name}. Run new_project.py --update.")
     harnesses = config.get("harnesses", []) if repository else []
     sessions = {row["tool"]: row["date"] for row in ai_log.read_rows(ROOT) if row["session"]}
     if not harnesses:
@@ -100,9 +106,14 @@ def doctor(config):
     return issues
 
 
+def review_files(plan, config):
+    return {name for name in study_files(plan).union(RECORDS) if not inside(local(name), ROOT / config["raw"])}
+
+
 def verify(plan, config):
     repository = has_git(ROOT)
-    issues = problems(ROOT, "all") if repository else []
+    files = review_files(plan, config)
+    issues = problems(ROOT, "all", files) if repository else []
     sources = plan["files"]
     for name in sources + [x["path"] for x in plan["results"].values()]:
         if not local(name).is_file() or not local(name).stat().st_size:
@@ -113,7 +124,7 @@ def verify(plan, config):
         elif checksum(local(name)) != info["sha256"]:
             issues.append(f"Checksum mismatch: {name}")
     if not repository and not issues:
-        files = [name for name in study_files(plan) if not inside(local(name), ROOT / config["raw"])]
+        files = [name for name in files if (ROOT / name).is_file()]
         issues.extend(inspect_files(ROOT, config, files, files, {}))
     if not issues:
         issues.extend(dependencies(ROOT, sources, study=True))
@@ -152,7 +163,17 @@ def reproduction_folder():
                         os.chmod(directory, mode | S_IWUSR)
 
 
-def reproduce(plan, private):
+def example_inputs(plan, config):
+    examples = config.get("example_inputs", {})
+    if not isinstance(examples, dict):
+        raise ProjectError(f"Check example_inputs in {CONFIG}.")
+    if config.get("personal_data", True):
+        return set()
+    return {name for name, info in plan["inputs"].items() if examples.get(name) == info["sha256"]}
+
+
+def reproduce(plan, config):
+    private = config.get("personal_data", True)
     with reproduction_folder() as (folder, sandbox):
         for name in [*plan["files"], *plan["inputs"]]:
             destination = local(name, folder)
@@ -166,6 +187,8 @@ def reproduce(plan, private):
         for label, command in setup_steps(plan):
             restoring_r = command[0] == "Rscript"
             if restoring_r:
+                if not env.get("CI") and example_inputs(plan, config) == plan["inputs"].keys():
+                    command.append("example")
                 env["RENV_PATHS_SANDBOX"] = str(sandbox)
                 env["RENV_CONFIG_CACHE_ENABLED"] = "FALSE"
             run_step(command, folder, env, label, private)
@@ -214,8 +237,8 @@ def reproduce(plan, private):
 
 
 def archive(plan, config, destination, hide=None):
-    names = study_files(plan).union(RECORDS)
-    names = sorted(n for n in names if not inside(local(n), ROOT / config["raw"]))
+    """Include a raw example input only if its verified checksum still matches the distributed study."""
+    names = sorted(review_files(plan, config) | example_inputs(plan, config))
     issues = [f"Missing archive file: {n}" for n in names if not local(n).is_file()]
     if issues:
         return issues
@@ -278,7 +301,7 @@ def main(argv):
         plan = read_plan(config)
         issues = verify(plan, config)
         if not issues and args.command == "reproduce":
-            issues = reproduce(plan, config.get("personal_data", True))
+            issues = reproduce(plan, config)
         elif not issues and args.command == "archive":
             issues = archive(plan, config, args.output, args.hide if args.anonymous else None)
     if issues:

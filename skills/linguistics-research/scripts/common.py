@@ -16,6 +16,7 @@ from pathlib import Path, PurePosixPath
 
 TOOLS = ("common.py", "ai_log.py", "check_project.py", "hook.py", "dependencies.py", "dictionary.py", "study.py",
          "workflow.py", "anonymous.py", "references.py", "evidence.py")
+TOOL_PATHS = tuple("tools/" + name for name in TOOLS)
 HOOKS = {
     "claude-code": Path(".claude") / "settings.json",
     "codex": Path(".codex") / "hooks.json",

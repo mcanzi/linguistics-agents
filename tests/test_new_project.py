@@ -6,13 +6,58 @@ from tests.helpers import NEW_PROJECT, SKILL, environment, folder, git, project,
 
 
 class NewProjectTest(unittest.TestCase):
+    @unittest.skipIf(os.name == "nt", "creating symbolic links can require administrator rights")
+    def test_setup_leaves_linked_targets_untouched(self):
+        for name in ("data/raw", "tools", ".codex", "tools/hook.py"):
+            with self.subTest(name=name):
+                base = folder(self)
+                root = base / "study"
+                sample = write(base / "external/sample.txt", "original")
+                mode = sample.stat().st_mode
+                link = root / name
+                link.parent.mkdir(parents=True)
+                link.symlink_to(sample if name.endswith(".py") else sample.parent)
+                done = run([NEW_PROJECT, root, "--update", "--harness", "codex"], environment(base))
+                self.assertIn("without links", done.stderr)
+                self.assertFalse((root / ".git").exists())
+                self.assertEqual(sample.stat().st_mode, mode)
+                self.assertEqual(snapshot(sample.parent), {"sample.txt": b"original"})
+
+    def test_manuscript_choice_is_independent_of_analysis(self):
+        for choice, extension in (("word", ".docx"), ("quarto", ".qmd"), ("latex", ".tex"), ("markdown", ".md")):
+            with self.subTest(choice=choice):
+                root, env = project(self, "--language", "python", "--manuscript", choice)
+                readme = root / "README.md"
+                original = readme.read_text()
+                self.assertIn(extension, next(line for line in original.splitlines() if "`paper/`" in line))
+                self.assertTrue((root / "src").is_dir())
+                self.assertFalse(any((root / "paper").iterdir()))
+                done = run([NEW_PROJECT, root, "--update"], env)
+                self.assertEqual(done.returncode, 0, done.stderr)
+                self.assertEqual(readme.read_text(), original)
+
+    def test_word_guidance_with_existing_manuscript(self):
+        base = folder(self)
+        root = base / "study"
+        readme = write(root / "README.md", "Study notes")
+        paper = write(root / "paper/draft.docx", "Existing draft")
+        done = run([NEW_PROJECT, root, "--manuscript", "word"], environment(base))
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("inline", done.stdout)
+        self.assertIn("check", done.stdout)
+        self.assertIn("manually", done.stdout)
+        self.assertEqual(readme.read_text(), "Study notes")
+        self.assertEqual(paper.read_text(), "Existing draft")
+
     def test_creates_the_project(self):
         root, _ = project(self, "--title", "Vowel formants", "--harness", "claude-code", "--harness", "codex")
         agents = (root / "AGENTS.md").read_text(encoding="utf-8")
         self.assertIn("# Vowel formants", agents)
         self.assertIn("The researcher makes the analytic decisions", agents)
         self.assertNotIn("{{", agents)
-        self.assertIn("`R/`", (root / "README.md").read_text(encoding="utf-8"))
+        readme = (root / "README.md").read_text(encoding="utf-8")
+        self.assertIn("`R/`", readme)
+        self.assertIn("Quarto (`.qmd`)", readme)
         self.assertIn("and `R/` the code they share", agents)
         self.assertIn("data/raw/", (root / ".gitignore").read_text(encoding="utf-8").splitlines())
         self.assertIn("name: vowel_study", (root / "data" / "data-dict.yaml").read_text(encoding="utf-8"))

@@ -43,11 +43,12 @@ Outside the EU other laws apply. In every case the consent form and the ethics a
   outside Git, where the ethics approval says.
 - Derived data keep only what the analysis needs. Drop names, contact details, platform IDs, exact dates and free
   text that is not analysed.
-- `check_project.py` stops a commit when a table has a column whose name suggests personal data (`name`, `email`,
-  `prolific_id`, `ip_address`, `date_of_birth` and similar), and, when the raw data hold personal data, any
-  recording. When the researcher has checked a file and it holds no personal data (a `name` column with the names
-  of stimuli), they add a pattern for it to `"reviewed"` in `tools/config.json`, such as `"data/stimuli*.csv"`.
-  Only the researcher can approve exceptions. The hooks flag direct changes to `tools/`.
+- `check_project.py` flags CSV and TSV headers such as `email` and `prolific_id`. It does not check the
+  values. It flags recognised binary tables, including Excel and Parquet files, because it cannot inspect
+  their contents. It also flags recordings when `personal_data` is true. Other formats can pass unchecked.
+- Only the researcher can approve a file for sharing. After checking the contents, including hidden sheets
+  and metadata, they can add its exact path to `"reviewed"` in `tools/config.json`. A pattern also covers
+  future matches. Check the file again after changes. The hooks flag direct changes to `tools/`.
 - A table that has to keep a personal column describes it with `display: restricted` in `data/data-dict.yaml`
   ([data.md](data.md)).
 

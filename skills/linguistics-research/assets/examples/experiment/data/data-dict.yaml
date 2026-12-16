@@ -1,6 +1,7 @@
 $version: 0.1.0
 $learn_more: https://data-dict.tidyverse.org/
 name: experiment
+description: Simulated raw observations from data/raw/lexical_decision.csv.
 tables:
   - name: lexical_decision
     columns:

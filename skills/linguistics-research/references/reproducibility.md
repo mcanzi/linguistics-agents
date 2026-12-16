@@ -7,18 +7,21 @@ model. Meteyard and Davies (2020) describe this problem for lme4.
 
 ## R packages with renv
 
-Initialise the library once. After installing or updating packages, record their versions and check the library.
+Initialise the project once. After installing or updating packages, record the versions in the project
+library. The default snapshot can omit packages that renv cannot detect in the code.
 
 ```r
 renv::init()
 renv::install("lme4")
-renv::snapshot()
+renv::snapshot(type = "all")
 renv::status()
 ```
 
 On another computer, use `renv::restore()` to install the recorded versions.
 
-`renv.lock` records the R version, the repositories and the version of every package. Commit `renv.lock`,
+`renv.lock` records the R version, the repositories and the versions of the packages in the snapshot.
+Check that the lock file includes every package the analysis uses, including those loaded indirectly.
+Commit `renv.lock`,
 `.Rprofile`, `renv/settings.json` and `renv/activate.R`. renv keeps the library itself out of Git with its own
 `.gitignore`. renv does not install R itself, so the README names the R version, and `rig` can install several
 versions side by side.
@@ -58,14 +61,14 @@ seed once at the top. Use `set.seed(2026)` in R, `rng = numpy.random.default_rng
 
 ## Rendering from scratch
 
-Objects left in an R or Python session are not part of the analysis. A document counts as working only after
-`quarto render analysis/02_models.qmd`, which runs it in a new session. Posit Assistant
-and other tools that run code in the researcher's console leave objects behind that the document may depend on
-without anyone noticing.
+Run `quarto render analysis/02_models.qmd --cache-refresh` from the project folder. Rendering one
+document bypasses project freezing. Refreshing the cache also reruns cached computations that might
+otherwise reuse results after the data change. Check the output against the current inputs.
 
-## Numbers in the text
+## Reporting numerical results
 
-Use inline code for numerical results in a Quarto document or paper.
+In Quarto, use inline code for numerical results. For other writing formats, follow the
+[manuscript guidance](writing.md#manuscript-format).
 
 ```markdown
 Vowels were longer in stressed syllables (`r estimate_ms` ms, 95% CI [`r lower_ms`, `r upper_ms`]).
@@ -78,10 +81,17 @@ In Python documents the inline form is `` `{python} estimate_ms` ``.
 Save slow model fits with `saveRDS()` in `output/models/` and read them back, but refit whenever their code or data
 change, and refit everything before submission.
 
-Quarto's `freeze` keeps the results of earlier renders. With `execute: freeze: auto` in `_quarto.yml`, a project render
-reruns a document only when its source changes, and the results are kept in `_freeze/`, which is committed. Freeze does
-not detect changes to the data. After the data change, delete `_freeze/` and render again. Rendering a single document
-(`quarto render analysis/02_models.qmd`) always runs its code.
+With the following setting in `_quarto.yml`, project renders reuse results in `_freeze/` when the
+document source is unchanged.
+
+```yaml
+execute:
+  freeze: auto
+```
+
+A change to an input file can leave the document source unchanged. Render each affected document
+as described [above](#rendering-from-scratch). For a clean rebuild, use a fresh copy without
+`_freeze/`, document caches or saved fits, and run all steps in order.
 
 ## Session information
 

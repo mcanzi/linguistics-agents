@@ -15,7 +15,8 @@ time it comes up, and show the researcher what a commit holds before making it.
 | `git add analysis/02_models.qmd` | stages a file for the next commit |
 | `git commit -m "Add by-item slopes to the duration model"` | saves the staged changes with a message |
 | `git log --oneline` | lists the commits, newest first |
-| `git restore --staged FILE` | unstages a file and keeps its changes |
+| `git restore --staged -- FILE` | after the first commit, unstages a file and keeps its working copy |
+| `git rm --cached -- FILE` | before the first commit, unstages a new file if its staged and working copies match |
 | `git revert COMMIT` | adds a commit that undoes an earlier one, so the history stays complete |
 
 Positron and RStudio show the same in their Git panes.
@@ -44,8 +45,11 @@ libraries and system files. Check `git status` before every commit, and `git dif
 will hold.
 
 When personal or raw data were committed by mistake, tell the researcher at once. A later commit that deletes the
-file leaves it in the history. If the commit was not pushed, the researcher can undo it with
-`git reset --soft HEAD~1` and unstage the file. If it was pushed, treat the data as published. The researcher
+file leaves it in the history. Stop before pushing. If only the latest local commit introduced the file, the researcher
+can remove it from the index with `git rm --cached -- FILE`, add an ignore rule, check the staged changes
+and run `git commit --amend --no-edit`. This replaces even a first commit and keeps the working copy.
+The old commit may still be recoverable. If earlier commits or other branches contain the file,
+ask the institution for help with the history. If it was pushed, treat the data as published. The researcher
 follows the data protection procedure of their institution, and removing the data from the history is their
 decision.
 
@@ -76,7 +80,7 @@ Each host adds collaborators in the settings of the repository.
 
 ## Large files
 
-Git warns about files over 50 MiB, and GitHub refuses files over 100 MiB. GitHub recommends repositories under 1 GB, and
+GitHub warns about files over 50 MiB and refuses files over 100 MiB. GitHub recommends repositories under 1 GB, and
 strongly recommends under 5 GB. Other hosts set their own limits. Recordings, video and large raw data therefore stay
 out of Git and go to an archive ([data.md](data.md), [fieldwork.md](fieldwork.md)). `tools/config.json` sets the size
 above which `check_project.py` stops a commit (`max_file_mb`, 50 by default).

@@ -35,7 +35,7 @@ tool, version and set of models, with the days and the purposes.
 Name the task, such as “data cleaning code”, “plotting code for figure 2”, “explaining a convergence warning”
 or “editing the methods section”. A reader should be able to tell which part of the study the agent assisted with.
 
-## Statements in papers
+## Disclosure statements
 
 Journals and conferences set their own rules, and the rules change, so read the current policy of the venue before
 drafting a statement. The policies below illustrate how requirements differ.

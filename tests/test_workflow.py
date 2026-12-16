@@ -6,7 +6,7 @@ import sys
 import zipfile
 import unittest
 
-from tests.helpers import NEW_PROJECT, SKILL, git, hook, project, run, snapshot, write
+from tests.helpers import NEW_PROJECT, SKILL, configure, git, hook, project, run, snapshot, write
 
 AUTHOR = dict(GIT_AUTHOR_NAME="Ada Quill", GIT_AUTHOR_EMAIL="ada@example.org", GIT_COMMITTER_NAME="Ada Quill",
               GIT_COMMITTER_EMAIL="ada@example.org")
@@ -36,7 +36,7 @@ class WorkflowTest(unittest.TestCase):
 
     def test_hook_lifecycle(self):
         for harness in ("posit-assistant", "codex", "claude-code"):
-            root, env = project(self, "--harness", harness, "--example", "corpus")
+            root, env = project(self, "--harness", harness, "--example", "agreement")
             self.assertIn("configured", run(["tools/workflow.py", "doctor"], env, cwd=root).stdout)
             event = {"session_id": "sample", "hook_event_name": "SessionStart"}
             self.assertIn("sample", hook(root, env, harness, event).stdout)
@@ -49,7 +49,7 @@ class WorkflowTest(unittest.TestCase):
             self.assertEqual(run(["tools/workflow.py", "check"], env, cwd=root).returncode, 0)
 
     def test_doctor_checks_the_files_declared_for_reproduction(self):
-        root, env = project(self, "--example", "corpus")
+        root, env = project(self, "--example", "agreement")
         path = root / "study.json"
         plan = json.loads(path.read_text())
         plan["files"].remove("uv.lock")
@@ -76,6 +76,18 @@ class WorkflowTest(unittest.TestCase):
 
     def save(self):
         write(self.root / "study.json", json.dumps(self.plan))
+
+    def test_ignored_study_files_receive_privacy_checks(self):
+        self.study()
+        write(self.root / "table.csv", "email\nexample@example.org\n")
+        with (self.root / ".gitignore").open("a") as ignore:
+            ignore.write("table.csv\n")
+        self.rejected("check", "email")
+        done = self.command("archive", "--output", "study.zip")
+        self.assertIn("email", done.stdout)
+        self.assertFalse((self.root / "study.zip").exists())
+        configure(self.root, reviewed=["table.csv"])
+        self.assertEqual(self.command("check").returncode, 0)
 
     def rejected(self, command, problem):
         done = self.command(command)
@@ -345,13 +357,42 @@ class WorkflowTest(unittest.TestCase):
 
 
 class ExampleTest(unittest.TestCase):
-    def test_simling_projects(self):
-        for name in ("corpus", "experiment", "vowels"):
+    r_examples = ("experiment", "vowels")
+
+    def examples(self):
+        for name in ("agreement", *self.r_examples):
             root, env = project(self, "--example", name)
+            yield name, root, env
+
+    def archive_example(self, root, env):
+        done = run(["tools/workflow.py", "archive", "--output", "study.zip"], env, cwd=root)
+        self.assertIn("Created", done.stdout, done.stderr)
+        return zipfile.ZipFile(root / "study.zip")
+
+    def test_example_layout_and_inputs(self):
+        for name, root, env in self.examples():
+            with self.subTest(example=name):
+                plan = json.loads((root / "study.json").read_text())
+                for folder in root.rglob("*"):
+                    if folder.is_dir() and ".git" not in folder.relative_to(root).parts:
+                        self.assertTrue(any(p.is_file() for p in folder.iterdir()), folder)
+                for path in plan["inputs"]:
+                    self.assertEqual((root / path).parent, root / "data/raw")
+                    self.assertFalse((root / path).stat().st_mode & 0o222)
+                    self.assertEqual(git(root, env, "check-ignore", path).strip(), path)
+                results = {result["path"] for result in plan["results"].values()}
+                self.assertTrue(any(path.startswith("figures/") for path in results))
+                self.assertIn("paper/paper.md", results)
+                with self.archive_example(root, env) as archive:
+                    for path in plan["inputs"]:
+                        self.assertEqual(archive.read(path), (root / path).read_bytes())
+
+    def test_simling_projects(self):
+        for name, root, env in self.examples():
             preview = run(["tools/workflow.py", "preview"], env, cwd=root)
             self.assertEqual(preview.returncode, 0, preview.stderr)
             plan = json.loads(preview.stdout)
-            self.assertEqual(plan["setup"], ["uv sync --locked" if name == "corpus" else "renv restore"])
+            self.assertEqual(plan["setup"], ["uv sync --locked" if name == "agreement" else "renv restore"])
             if name == "vowels":
                 self.assertEqual(list(plan["steps"]), ["boundaries", "measure", "summarise"])
             done = run(["tools/workflow.py", "check"], env, cwd=root)
@@ -359,20 +400,73 @@ class ExampleTest(unittest.TestCase):
             again = run([NEW_PROJECT, root, "--example", name], env)
             self.assertIn("new example folder", again.stderr)
 
-    def test_anonymous_check_of_the_corpus_example(self):
-        root, env = project(self, "--example", "corpus")
+    def test_example_archive_excludes_other_raw_data(self):
+        root, env = project(self, "--example", "agreement")
+        plan = json.loads((root / "study.json").read_text())
+        name, info = next(iter(plan["inputs"].items()))
+        other = "data/raw/other.csv"
+        (root / name).rename(root / other)
+        write(root / name, "replacement")
+        plan["inputs"][other] = info
+        plan["inputs"][name] = dict(info, sha256=hashlib.sha256(b"replacement").hexdigest())
+        write(root / "study.json", json.dumps(plan))
+        with self.archive_example(root, env) as archive:
+            self.assertTrue(set(plan["inputs"]).isdisjoint(archive.namelist()))
+
+    def test_private_example_excludes_raw_data(self):
+        root, env = project(self, "--example", "agreement")
+        configure(root, personal_data=True)
+        with self.archive_example(root, env) as archive:
+            self.assertFalse(any(name.startswith("data/raw/") for name in archive.namelist()))
+
+    def test_anonymous_check_of_the_agreement_example(self):
+        root, env = project(self, "--example", "agreement")
         done = run(["tools/workflow.py", "archive", "--anonymous", "--hide", "Canzi"], dict(env, **AUTHOR), cwd=root)
         self.assertEqual(done.returncode, 1, done.stderr)
         self.assertIn('LICENSE:3: "Canzi"', done.stdout)
         self.assertIn('README.md:3: "Canzi"', done.stdout)
 
-    @unittest.skipUnless(shutil.which("uv"), "requires uv")
-    def test_reproduce_archived_corpus(self):
-        root, env = project(self, "--example", "corpus")
-        done = run(["tools/workflow.py", "archive", "--output", "corpus.zip"], env, cwd=root)
-        self.assertIn("Created", done.stdout, done.stderr)
+    def reproduce_archive(self, name):
+        root, env = project(self, "--example", name)
         target = root.parent / "review"
-        with zipfile.ZipFile(root / "corpus.zip") as archive:
+        with self.archive_example(root, env) as archive:
             archive.extractall(target)
         done = run(["tools/workflow.py", "reproduce"], env, cwd=target)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn("Matched paper", done.stdout, done.stderr)
+
+    @unittest.skipUnless(shutil.which("uv"), "requires uv")
+    def test_reproduce_archived_agreement(self):
+        self.reproduce_archive("agreement")
+
+    requires_r = unittest.skipUnless(os.environ.get("TEST_R_EXAMPLES") == "1", "set TEST_R_EXAMPLES=1")
+
+    @requires_r
+    def test_r_version_mismatch(self):
+        root, env = project(self, "--example", "experiment")
+        lock = root / "renv.lock"
+        data = json.loads(lock.read_text())
+        data["R"]["Version"] = "4.0.0"
+        write(lock, json.dumps(data))
+        before = snapshot(root)
+        env.update(CI="", PYTHONDONTWRITEBYTECODE="1")
+        command = ["tools/workflow.py", "reproduce"]
+        done = run(command, env, cwd=root)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("Warning", done.stderr)
+        self.assertIn("4.0.0", done.stderr)
+        self.assertIn("Matched paper", done.stdout)
+        self.assertEqual(snapshot(root), before)
+        for ci, inputs in (("true", None), ("", {})):
+            if inputs is not None:
+                configure(root, example_inputs=inputs)
+            done = run(command, dict(env, CI=ci), cwd=root)
+            self.assertNotEqual(done.returncode, 0)
+            self.assertIn("4.0.0", done.stderr)
+            self.assertNotIn("Running model", done.stdout)
+
+    @requires_r
+    def test_reproduce_archived_r_examples(self):
+        for name in self.r_examples:
+            with self.subTest(example=name):
+                self.reproduce_archive(name)

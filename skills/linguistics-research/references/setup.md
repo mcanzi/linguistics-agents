@@ -3,7 +3,7 @@
 Read this when the researcher installs tools, starts with a coding agent, or wants the agent to work this way in
 every project. Check what is installed first (`git --version`, `python3 --version`, `R --version`,
 `quarto --version`). Before each installer, say what it will install, and let the researcher run any command that
-asks for their password.
+asks for their password. Get explicit consent before installing R or selecting another version.
 
 ## Software
 

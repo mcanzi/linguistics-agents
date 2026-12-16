@@ -6,32 +6,7 @@ execute:
 ---
 
 ```{r}
-trials <- read.csv("data/lexical_decision.csv")
-sample_size <- function(x) {
-  c(observations = nrow(x), participants = length(unique(x$participant)), items = length(unique(x$word)))
-}
-kept <- subset(trials, participant != "P01")
-samples <- list(primary = kept, sensitivity = trials)
-sizes <- lapply(samples, sample_size)
-remaining <- sizes$primary
-excluded <- sizes$sensitivity - remaining
-write.csv(data.frame(rule = "training", t(excluded)), "output/exclusions.csv", row.names = FALSE)
-fits <- lapply(samples, \(x) {
-  model <- lme4::lmer(log(rt) ~ freq_c + (1 + freq_c | participant) + (1 | word), data = x)
-  stopifnot(!lme4::isSingular(model), is.null(model@optinfo$conv$lme4$messages))
-  model
-})
-fit <- fits$primary
-estimates <- lapply(fits, \(model) coef(summary(model)))
-write.csv(estimates$primary, "output/frequency.csv")
-comparison <- do.call(rbind, lapply(names(samples), \(name) {
-  slope <- estimates[[name]]["freq_c", ]
-  estimate <- slope[["Estimate"]]
-  data.frame(analysis = name, t(sizes[[name]]), estimate = estimate,
-             se = slope[["Std. Error"]], change_pct = 100 * expm1(estimate))
-}))
-write.csv(comparison, "output/sensitivity.csv", row.names = FALSE)
-changes <- setNames(sprintf("%.2f", comparison$change_pct), comparison$analysis)
+source("analysis/01_models.R")
 ```
 
 Do simulated participants respond faster to more frequent words? For this exercise we
@@ -40,7 +15,7 @@ The remaining `r remaining["observations"]` responses came from `r remaining["pa
 participants who each saw `r remaining["items"]` words.
 
 We fitted the model by restricted maximum likelihood with lme4
-`r as.character(packageVersion("lme4"))` in R `r getRversion()`.
+`r as.character(packageVersion("lme4"))` in R. The README gives the R version used for the reference results.
 Intercepts varied by participant and word. Frequency varied within participants,
 so its slope could also vary by participant.
 

@@ -1,10 +1,13 @@
 {
   "files": [
-    "paper.qmd",
-    "renv.lock"
+    "_quarto.yml",
+    "renv.lock",
+    "R/bars.R",
+    "analysis/01_models.R",
+    "paper/paper.qmd"
   ],
   "inputs": {
-    "data/lexical_decision.csv": {
+    "data/raw/lexical_decision.csv": {
       "source": "simling::lexical_decision",
       "version": "0.2.0",
       "sha256": "33f03248883aecc357c764ace99f6094be7bc96a304199cfe82dbb9281bcb22f"
@@ -14,7 +17,7 @@
     "model": [
       "quarto",
       "render",
-      "paper.qmd"
+      "paper/paper.qmd"
     ]
   },
   "results": {
@@ -32,8 +35,12 @@
       "step": "model",
       "atol": 1e-05
     },
+    "figure": {
+      "path": "figures/sensitivity.svg",
+      "step": "model"
+    },
     "paper": {
-      "path": "paper.md",
+      "path": "paper/paper.md",
       "step": "model"
     }
   },

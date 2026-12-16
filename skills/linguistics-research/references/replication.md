@@ -7,7 +7,7 @@ and record changes to the population, instruments and procedure.
 
 ## Describe the computation
 
-Save `study.json` at the project root. Use [the corpus study](../assets/examples/corpus/study.json)
+Save `study.json` at the project root. Use [the agreement study](../assets/examples/agreement/study.json)
 as a working example. The agent drafts the plan from the actual commands and recorded results. The researcher
 checks the data source, decisions, tolerances and sharing permissions.
 
@@ -15,7 +15,7 @@ checks the data source, decisions, tolerances and sharing permissions.
 |---|---|
 | `files` | Each source file, configuration file, bibliography and package lock needed to run the study. Include `renv.lock` for R and both `pyproject.toml` and `uv.lock` for Python. |
 | `inputs` | Each input path with `source`, `version` (release or collection date) and `sha256`. Use a stable archive identifier when available. |
-| `steps` | A named command per step, in execution order. Each command is a JSON array with one string per argument, such as `["quarto", "render", "paper.qmd"]`. |
+| `steps` | A named command per step, in execution order. Each command is a JSON array with one string per argument, such as `["quarto", "render", "paper/paper.qmd"]`. |
 | `results` | One entry per result ID with `path` and the producing `step`. Group values from one file under one ID and identify rows and columns in the manuscript or registration. |
 | `hypotheses` | Optional list of [registered hypothesis IDs](preregistration.md) for comparison with `preregistration.csv`. |
 | `claims` | Optional links between [manuscript passages and CSV results](writing.md#numbers-and-results). |
@@ -24,7 +24,7 @@ Use relative paths and forward slashes. List each file once. Keep intermediate r
 libraries and frozen renders out of the sources. Save the reference outputs after the researcher verifies them.
 Declare figures as results if they should be compared. A file outside the result list receives no comparison.
 
-Run `python3 tools/workflow.py check --fingerprint data/example.csv` to calculate an input checksum.
+Run `python3 tools/workflow.py check --fingerprint data/raw/example.csv` to calculate an input checksum.
 For restricted inputs the researcher runs this locally with neutral file names. Keep the identity key separate.
 When data change, investigate the difference. Update the version, reason, checksum and affected results together
 only after agreement.
@@ -36,8 +36,8 @@ only after agreement.
    Inspect the package sources, commands, scripts and hooks before trusting the project. They run with your
    permissions even in a temporary folder. For confidential studies, have the researcher preview and run
    the workflow locally and share a reviewed report. File names and command arguments can identify people.
-2. Run `python3 tools/workflow.py doctor`. Install missing programs. Use the R version in the lock. The doctor
-   checks hook configuration. Confirm activation separately in the host application.
+2. Run `python3 tools/workflow.py doctor` to check programs and hook configuration. Confirm activation
+   separately in the host application. Ask before installing software or switching R versions.
 3. Run `python3 tools/workflow.py check`. Without a study plan this checks project files only. A complete plan
    needs the listed inputs, reference outputs and a record of analytic decisions.
 4. Run `python3 tools/workflow.py reproduce`. The workflow copies sources and inputs to a new temporary directory,
@@ -50,6 +50,10 @@ only after agreement.
    The command leaves the originals untouched by the comparison. It discards the temporary copy.
    In personal data mode subprocess output is withheld. Diagnose the named step locally.
 
+Research projects and CI require the R version in `renv.lock`. A local teaching example warns about a
+different version and continues with the selected R if all inputs match the recorded example paths and
+checksums and personal data mode is off. Package versions and results must still match.
+
 Files must match byte for byte by default. For numeric CSVs the researcher may specify an absolute tolerance
 such as `"atol": 0.00001` on the result. Document the reason and unit. The tolerance applies to every numeric cell after
 the header. Keep identifiers that require exact matching in a separate result or use exact comparison.
@@ -60,7 +64,11 @@ and record the visual review. Report any remaining differences.
 
 Run `python3 tools/workflow.py archive` to inspect the proposed list. Supply `LICENSE` and the project's
 README. Review the decision log, AI log, settings, dictionary, input names and every file listed in the plan.
-Anything outside the configured raw folder listed as an input is included. Only add shareable material.
+The archive includes every listed file outside the configured raw folder, even if Git ignores it.
+The workflow checks those files for possible personal data. Review their contents before sharing.
+The archive omits raw files except for the simulated inputs supplied with the examples. For these,
+`new_project.py` records the original paths and checksums under `example_inputs` in `tools/config.json`.
+Both must match and personal data mode must be off.
 The plan itself is included, so use neutral identifiers. Include approved registration and instrument records
 in `files`. Record access instructions for omitted data. Resolve missing consent or licensing before sharing.
 

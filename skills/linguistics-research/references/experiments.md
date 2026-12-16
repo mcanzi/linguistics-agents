@@ -29,15 +29,17 @@ unless the experiment saves them, for example with `jsPsych.data.get().csv()` se
 
 ## Timing
 
-Bridges et al. (2020) measured the timing of ten packages with dedicated hardware. On Windows and Linux, PsychoPy,
-Psychtoolbox, E-Prime and Presentation varied by less than a millisecond from trial to trial. macOS from 10.13 (up to
-10.14.5, the version tested) added one screen refresh to every visual onset. In the browser, response times varied by
-less than 10 ms within one browser and system, but their lag differed between browsers and systems, and sound was
-poorly synchronised with images in every package. A constant lag cancels out when conditions are compared within
-participants. Avoid comparing absolute response times across online participants.
+Bridges et al. (2020) measured timing with dedicated hardware. For the configurations they tested,
+PsychoPy, Psychtoolbox, E-Prime and Presentation had trial-to-trial response time variability of
+0.5 ms or less. Check which operating systems and versions the authors tested for each package.
+Stimulus onset, audiovisual synchrony and response timing are separate measurements.
 
-These figures are a best case, with a button box and simple stimuli. A standard keyboard, a monitor's picture mode,
-screen scaling on Windows and heavier stimuli add delays, some of which the software cannot detect, and timing changed
+In browser tests, response delays differed across browsers and operating systems. A constant delay
+cancels in a within-participant difference only if it is the same in both conditions. Record the
+browser and operating system and consider differences in lag before comparing absolute times.
+
+The researchers used a button box and simple stimuli. A standard keyboard, a monitor's picture mode,
+screen scaling on Windows and heavier stimuli can add delays, some of which the software cannot detect, and timing changed
 between versions of the same package. A study that depends on exact timing, such as an EEG study whose triggers must
 match the stimuli, records the versions, tests the timing on its own setup with a photodiode and a microphone or a
 similar device, and reports the test.

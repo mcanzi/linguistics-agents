@@ -7,8 +7,9 @@ this exercise we designated P01 as a training participant and excluded
 each saw 40 words.
 
 We fitted the model by restricted maximum likelihood with lme4 2.1.0 in
-R 4.6.2. Intercepts varied by participant and word. Frequency varied
-within participants, so its slope could also vary by participant.
+R. The README gives the R version used for the reference results.
+Intercepts varied by participant and word. Frequency varied within
+participants, so its slope could also vary by participant.
 
 `log(rt) ~ freq_c + (1 + freq_c | participant) + (1 | word)`
 
