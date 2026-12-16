@@ -16,7 +16,7 @@ def section(path, heading):
 def build(destination, icon):
     manifest = Path(".claude-plugin/plugin.json")
     original = json.loads((ROOT / manifest).read_text(encoding="utf-8"))
-    plugin = {key: original[key] for key in ("name", "version", "license", "author", "keywords")}
+    plugin = {key: original[key] for key in ("icon", "name", "version", "license", "author", "keywords")}
     name = plugin["name"]
     skill = Path("skills") / name
     repository = f"https://github.com/mcanzi/{name}"
@@ -45,10 +45,14 @@ metadata:
         text = source.read_text(encoding="utf-8")
         shared = sub(r"^### With project tools\n.*?(?=^## |\Z)", "", text, flags=MULTILINE | DOTALL)
         files[source.relative_to(ROOT)] = shared.rstrip() + "\n"
+    if icon.suffix.lower() != Path(plugin["icon"]).suffix:
+        raise ValueError(f"{icon} must be a {Path(plugin['icon']).suffix} file like {plugin['icon']}")
+    if not icon.is_file():
+        raise ValueError(f"{icon} does not exist")
     destination.mkdir()
     copyfile(ROOT / "LICENSE", destination / "LICENSE")
     (destination / manifest.parent).mkdir()
-    copyfile(icon, destination / manifest.parent / "icon.png")
+    copyfile(icon, destination / plugin["icon"])
     for path, content in files.items():
         target = destination / path
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -58,9 +62,9 @@ metadata:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("destination", type=Path)
-    parser.add_argument("--icon", type=Path, required=True, help="the guidance edition PNG")
+    parser.add_argument("--icon", type=Path, required=True, help="the guidance edition JPEG")
     args = parser.parse_args()
     try:
         build(args.destination, args.icon)
-    except OSError as error:
+    except (OSError, ValueError) as error:
         parser.error(str(error))

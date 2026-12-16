@@ -20,7 +20,7 @@ comparison from this repository's README. Edit the guidance introduction and REA
 From this repository, build into a new directory using the amber logo from the guidance repository.
 
 ```sh
-python3 build_guidance.py ../guidance-build --icon ../linguistics-research/.claude-plugin/icon.png
+python3 build_guidance.py ../guidance-build --icon ../linguistics-research/.claude-plugin/icon.jpg
 claude plugin validate ../guidance-build --profile directory --strict
 agentskills validate ../guidance-build/skills/linguistics-research
 ```
