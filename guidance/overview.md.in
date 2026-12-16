@@ -22,6 +22,13 @@ The [skill instructions](skills/linguistics-research/SKILL.md) link to each guid
 from the shared guides in [linguistics-agents](https://github.com/mcanzi/linguistics-agents).
 Send corrections there so that both editions receive them.
 
+## Privacy policy
+
+The plugin contains only written guidance. It does not collect, store or send personal data.
+The author receives no prompts or files from the plugin. Your agent provider processes what you share
+under its own privacy policy. Keep participant identifiers, recordings and identifying transcripts out
+of the conversation.
+
 ## Licence
 
 MIT © Massimiliano Canzi.

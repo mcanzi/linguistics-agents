@@ -19,6 +19,9 @@ class ReleaseTest(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stderr)
         files = snapshot(target)
         self.assertEqual(files[".claude-plugin/icon.png"], icon.read_bytes())
+        plugin = json.loads(files[".claude-plugin/plugin.json"])
+        self.assertEqual(plugin["privacyPolicyUrl"], plugin["repository"] + "#privacy-policy")
+        self.assertIn(b"## Privacy policy", files["README.md"])
         skill = target / "skills" / SKILL.name
         index = skill / "SKILL.md"
         guides = {skill / "references" / p.name for p in (SKILL / "references").glob("*.md")}

@@ -22,7 +22,8 @@ def build(destination, icon):
     repository = f"https://github.com/mcanzi/{name}"
     description = ("Guide linguists through study design, annotation, phonetics, statistics, reproducibility "
                    "and manuscript review. Use for research questions, data handling and analytic decisions.")
-    plugin.update(repository=repository, homepage=repository, description=description)
+    plugin.update(repository=repository, homepage=repository, description=description,
+                  privacyPolicyUrl=f"{repository}#privacy-policy")
     guides = section(ROOT / skill / "SKILL.md", "Daily work")
     instructions = (ROOT / "guidance/instructions.md.in").read_text(encoding="utf-8")
     overview = (ROOT / "guidance/overview.md.in").read_text(encoding="utf-8")
