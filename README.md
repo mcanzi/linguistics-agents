@@ -1,28 +1,36 @@
 # linguistics-agents <img src=".claude-plugin/icon.png" align="right" height="139" alt="linguistics-agents logo, three sifakas at a desk with a book and a laptop showing a waveform, with baobabs under the night sky" />
 
 Linguistics Agents helps linguists document a study and check whether someone else can reproduce its results.
-The linguistics-research skill guides the agent. Each project includes scripts that collaborators can run
-without an agent or an AI account.
+The skill guides your agent through the study. Your collaborators can run the project scripts without
+an agent or an AI account.
 
-## Try a study
+## Choosing an edition
+
+| Repository | Contents |
+|---|---|
+| [linguistics-research](https://github.com/mcanzi/linguistics-research) | Research guides for planning studies, making analytic decisions and reviewing results. You keep the records and run the checks yourself. |
+| [linguistics-agents](https://github.com/mcanzi/linguistics-agents) | The same guidance plus project setup, optional hooks, session logs, reproducible examples and scripts to check and archive a study. |
+
+Choose one edition. Both use the skill name `linguistics-research`.
+
+## Example studies
 
 Ask the agent, “Walk me through the simling agreement example. Explain how the rule labels a word, then reproduce
 the paper and show me what changes if a count is wrong.”
 
-| Example | Research question | Software used here |
+| Example | Research question | Software for the reference run |
 |---|---|---|
 | [agreement](skills/linguistics-research/assets/examples/agreement/README.md) | How often does a rule agree with two simulated pitch accent annotators? | Python and uv |
 | [experiment](skills/linguistics-research/assets/examples/experiment/README.md) | Does the relationship between frequency and reaction time change when we exclude training trials? | R 4.6.2, renv, lme4 and Quarto 1.10.19 |
 | [vowels](skills/linguistics-research/assets/examples/vowels/README.md) | How does vowel duration vary with final consonant voicing? | R 4.6.2, renv, Quarto 1.10.19 and Praat 6.4.67 |
 
 All three studies include CSV exports from [simling](https://github.com/mcanzi/simling) 0.2.0, a dictionary,
-analytic decisions, code, expected tables, a figure and a short manuscript. You can try them without installing simling.
+analytic decisions, code, expected tables, a figure and a short manuscript. You do not need to install simling.
 Each example uses the [project layout](skills/linguistics-research/references/project.md). Git ignores the
 original CSV in `data/raw/`. The example archive includes it so others can reproduce the study.
 
-You can try the R examples with your current R version. If it differs from the reference version, the
-workflow warns you and continues. The recorded packages must still work with your R version, and the same
-result checks apply. Research projects and CI require the exact R version in `renv.lock`. The workflow
+If your R version differs from the reference version, the workflow warns you and continues with the
+examples. Your version must support the recorded packages. The workflow applies the same checks to the results. Research projects and CI require the exact R version in `renv.lock`. The workflow
 never installs or switches R.
 
 From the repository root, choose a new folder outside any Git repository.
@@ -38,13 +46,13 @@ python3 tools/workflow.py reproduce
 
 Compare the agreement rates in `paper/paper.md` and `figures/agreement.svg` with `output/agreement.csv`.
 The two simulated coders agree more often with each other than either agrees with the rule.
-In a disposable copy, change a count and run
-`reproduce` again. The report should flag the table. The reference files remain available for inspection.
+In a copy of the project, change a count in the table and run `reproduce` again.
+The report should flag the table. You can still inspect the reference files.
 
 ## Working on your own study
 
-The researcher decides how to select data, analyse them and handle departures from the registration. The agent
-records those decisions and writes code that generates the reported results. Ask it to prepare `study.json`
+You decide which data to include, how to analyse them and how to handle departures from the registration.
+The agent records your decisions and writes the code that generates the results. Ask it to prepare `study.json`
 from the commands, inputs and outputs of a completed analysis.
 
 For a study someone sent you, start from a trusted copy of this repository. Replace `../study` with the
@@ -59,11 +67,11 @@ when the data are withheld. Review it locally because file names and arguments m
 scripts, hooks and package sources before trusting the project. Reproduction runs code with your permissions.
 The temporary folder keeps copies separate but cannot restrict what the code does.
 
-| Command after `python3 tools/workflow.py` | What it checks |
+| Command after `python3 tools/workflow.py` | What it does |
 |---|---|
 | `preview` | Reads the plan and settings without running study commands, restoring packages or opening input data. |
-| `doctor` | Project tools, requested hook settings and required programs |
-| `check` | Project files, session purposes, package pins and data documentation. With a study plan it also checks input hashes, expected files and the decision record. |
+| `doctor` | Checks project tools, requested hook settings and required programs. |
+| `check` | Checks project files, session purposes, package versions and data documentation. If you have a study plan, it also checks input hashes, expected files and the decision record. |
 | `reproduce` | Compares each result with its reference file at the step that produces it and checks for later changes. |
 | `archive` | Lists files for review. Add `--output study.zip` to prepare a local copy, or `--anonymous` to find names, email addresses and paths that identify the authors before anonymous review. |
 
@@ -76,11 +84,11 @@ unknown result IDs and departures without a dated entry in `decisions.md`.
 To check [reported values](skills/linguistics-research/references/writing.md#numbers-and-results), link passages
 of a rendered Markdown or text manuscript to CSV rows. The experiment example links the sample size, model
 estimates and sensitivity analysis. Try swapping the two percentages in a copy of `paper/paper.md` and run
-`python3 tools/workflow.py check`. It should flag both passages. Only linked passages are checked.
-The researcher reviews the links and the interpretation.
+`python3 tools/workflow.py check`. It should flag both passages. The workflow checks only linked passages.
+Review the links and the interpretation yourself.
 
-`python3 tools/references.py` compares the title and year of each reference in `paper/*.bib` with the record of
-its DOI at doi.org. Only the DOIs leave the computer.
+`python3 tools/references.py` compares the title and year of each reference in `paper/*.bib` with its DOI
+record at doi.org. Only the DOIs leave the computer.
 
 See [Reproduction and replication](skills/linguistics-research/references/replication.md) for the study plan,
 numeric tolerances, access restrictions, archive contents and independent review.
@@ -90,13 +98,24 @@ numeric tolerances, access restrictions, archive contents and independent review
 Active hooks flag common attempts to read personal raw files, alter raw data or commit sensitive columns.
 The checks inspect file names, commands and CSV and TSV headers. Recognised binary tables such as Excel
 and Parquet files require [researcher review](skills/linguistics-research/references/privacy.md).
-The checks cannot establish that data are anonymous or
-prevent every disclosure. Keep identifiers outside the project. Have the researcher review what the model can
-see, including script output, before using an agent with confidential material.
+These checks cannot establish anonymity or prevent every disclosure. Keep identifiers outside the project.
+Before using an agent with confidential material, review what the model can see, including script output.
 
-Setup stops if a symbolic link redirects a folder or file it manages. The workflow checks files listed
-in the study plan outside the raw data folder even when Git ignores them. Review the archive list before
-sharing. Adding a file to `.gitignore` does not exclude it from the archive.
+## Running the tools safely
+
+Back up your project and check the destination folder before setup. Use a new folder for examples.
+Setup initialises Git if needed, writes project files, removes write permissions from raw files and
+merges the hook settings you request. Setup rejects linked targets and tool name conflicts in an unmanaged folder. An explicit
+`--update` replaces managed scripts, including edits you made to them. Review your changes first.
+
+Only enable hooks in a project you trust. They run with your permissions and can read session metadata
+from local transcripts and write the project log. Inspect changes to scripts and settings before
+running an updated copy. The DOI check contacts an external service. Package restoration can download
+and run code. Reproduction executes the commands in the study plan. For an unfamiliar study follow
+the [review steps](skills/linguistics-research/references/replication.md#run-and-compare) first.
+
+Outside the raw data folder, the workflow checks every file in the study plan, even if Git ignores it.
+Review the archive list before sharing. Adding a file to `.gitignore` does not exclude it from the archive.
 
 The tests exercise the hook scripts with simulated Claude Code, Codex and Posit Assistant events.
 Live activation depends on the application and its trust settings. Confirm a session ID and a new row in
@@ -105,13 +124,13 @@ file access cannot run the local checks.
 
 ## Requirements
 
-The project scripts use Git and the Python standard library (3.9 or later). Git runs locally, and a GitHub account is
-optional ([Git](skills/linguistics-research/references/git.md)). To reproduce an R study, install R and renv. For a
+The project scripts use Git and the Python standard library (3.9 or later). [Git](skills/linguistics-research/references/git.md)
+runs locally. To reproduce an R study, install R and renv. For a
 Python study, install uv. The data-dict command line tool (`uv tool install data-dict-yaml`) is optional.
 
-## Installing
+## Installation
 
-None of these routes needs a GitHub account.
+You can install the skill without a GitHub account.
 
 ### Claude Code
 
@@ -177,8 +196,7 @@ produce Word, PDF or Markdown. To choose another format, pass `--manuscript word
 `--manuscript markdown` at setup. If you write directly in Word, check the numbers manually.
 Word cannot run inline R or Python code, and the workflow cannot check passages in `.docx` files.
 
-After a new version of the skill, ask the agent to update the project's tools. It runs
-`new_project.py --update`.
+After updating the skill, ask the agent to run `new_project.py --update` to update the project tools.
 
 ## Tests
 

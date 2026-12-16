@@ -19,7 +19,7 @@ Keep restricted texts and concordances in the approved location. Ask which count
 
 Ask what could have counted as an observation. For a variant choice, count all eligible contexts for either
 variant. For a rate per million tokens, divide by the number of eligible tokens in the same subset and multiply
-by one million. Save the numerator and denominator alongside each rate. Keep a subset with no hits distinct
-from a subset with no eligible tokens. Report the latter as undefined.
+by one million. Save the numerator and denominator alongside each rate. If eligible tokens exist but none match, the rate is zero.
+If there are no eligible tokens, report the rate as undefined.
 
 Use [annotation.md](annotation.md) for coding and [multilingual.md](multilingual.md) for script and language choices.

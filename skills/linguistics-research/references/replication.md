@@ -5,7 +5,12 @@ different choices, or repeat the study with new observations. Preserve the origi
 cases. Give new analyses and replications their own result IDs. For new observations, start a separate project
 and record changes to the population, instruments and procedure.
 
-## Describe the computation
+## Study inputs and outputs
+
+Record input paths, sources, versions and SHA256 checksums. List the software versions, source files,
+commands in order and expected outputs with their units and tolerances. Use neutral file names.
+
+### With project tools
 
 Save `study.json` at the project root. Use [the agreement study](../assets/examples/agreement/study.json)
 as a working example. The agent drafts the plan from the actual commands and recorded results. The researcher
@@ -16,13 +21,13 @@ checks the data source, decisions, tolerances and sharing permissions.
 | `files` | Each source file, configuration file, bibliography and package lock needed to run the study. Include `renv.lock` for R and both `pyproject.toml` and `uv.lock` for Python. |
 | `inputs` | Each input path with `source`, `version` (release or collection date) and `sha256`. Use a stable archive identifier when available. |
 | `steps` | A named command per step, in execution order. Each command is a JSON array with one string per argument, such as `["quarto", "render", "paper/paper.qmd"]`. |
-| `results` | One entry per result ID with `path` and the producing `step`. Group values from one file under one ID and identify rows and columns in the manuscript or registration. |
+| `results` | One entry per result ID with `path` and the `step` that produces it. Group values from one file under one ID and identify rows and columns in the manuscript or registration. |
 | `hypotheses` | Optional list of [registered hypothesis IDs](preregistration.md) for comparison with `preregistration.csv`. |
 | `claims` | Optional links between [manuscript passages and CSV results](writing.md#numbers-and-results). |
 
 Use relative paths and forward slashes. List each file once. Keep intermediate results, cached fits, package
 libraries and frozen renders out of the sources. Save the reference outputs after the researcher verifies them.
-Declare figures as results if they should be compared. A file outside the result list receives no comparison.
+Declare figures as results if they should be compared. The workflow compares only listed results.
 
 Run `python3 tools/workflow.py check --fingerprint data/raw/example.csv` to calculate an input checksum.
 For restricted inputs the researcher runs this locally with neutral file names. Keep the identity key separate.
@@ -30,6 +35,13 @@ When data change, investigate the difference. Update the version, reason, checks
 only after agreement.
 
 ## Run and compare
+
+Inspect the commands, package sources and scripts before running anything. A temporary folder does
+not isolate code from the computer. Work on a copy. For unfamiliar code use a separate environment
+without credentials or access to personal files. Compare each new output with the original at the
+step that produced it. Check row order, units, numerical tolerances and figures. Record any mismatch.
+
+### With project tools
 
 1. From a trusted copy of the skill, run `python3 scripts/workflow.py preview FOLDER` with the study folder.
    The preview reads the settings and plan without running the project's tools or opening the input data.
@@ -62,6 +74,12 @@ and record the visual review. Report any remaining differences.
 
 ## Archive and review
 
+Review the proposed files and their metadata with the researcher. Check permissions, licences and consent.
+Exclude restricted data and explain how authorised researchers can obtain them. Extract the archive into
+a fresh folder and check the results again. Use the [archiving guide](reproducibility.md#archiving).
+
+### With project tools
+
 Run `python3 tools/workflow.py archive` to inspect the proposed list. Supply `LICENSE` and the project's
 README. Review the decision log, AI log, settings, dictionary, input names and every file listed in the plan.
 The archive includes every listed file outside the configured raw folder, even if Git ignores it.
@@ -87,13 +105,14 @@ State exactly which run reproduced the findings and which only tested the code.
 - For independent review, reproduce first. Check each published claim against the relevant output, exclusions,
   registration and code. Record discrepancies before trying alternative models.
 - For anonymous review, prepare a separate permitted copy. Review document properties, paths, acknowledgements,
-  metadata, log identifiers, links and licences. Preserve required attribution. In the copy,
-  `python3 tools/workflow.py archive --anonymous` gives the file and line of each Git name and email, remote
-  owner, home folder path, `CITATION.cff` author and `--hide` word, such as a co-author or the institution. It
-  lists files that are not text, such as PDF and Word files, for a check by hand. Self-citations in the third
-  person are expected. Recheck the extracted copy.
+  metadata, log identifiers, links and licences. Preserve required attribution. Check binary documents and the extracted copy by hand.
 - For revisions, link each reviewer request to the agreed change, affected result IDs and previous values.
   Preserve the submitted version and rerun affected analyses before comparing the two manuscripts.
+
+### With project tools
+
+In a separate copy run `python3 tools/workflow.py archive --anonymous` to locate Git names, emails,
+remote owners, home paths, citation authors and terms supplied with `--hide`. Review unreadable files manually.
 
 ## Independent usability trial
 

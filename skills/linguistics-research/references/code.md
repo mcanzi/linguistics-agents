@@ -9,9 +9,9 @@ Write the analysis so that a colleague in the field can follow it and the resear
 - Use short comments for the reason behind an exclusion, the source of a formula or a link to `decisions.md`.
 - Choose descriptive names such as `tokens_stressed`, `fit_duration` and `normalise_lobanov()`.
 - Keep the style the project already uses, such as the tidyverse or base R, and pandas or polars.
-- Code needed in a second place becomes a function in `R/` or `src/`, used from both.
+- When two scripts need the same code, put it in a function in `R/` or `src/` and call it from both.
 
-## Errors stay visible
+## Error handling
 
 - Stop with a clear error if a calculation fails. Returning `NA`, a default or an empty table can make a
   failed calculation look like a result.
@@ -29,16 +29,15 @@ The same call can behave differently across versions.
 ## Checking results
 
 - Each data step prints what it did ([data.md](data.md)).
-- A function in `R/` or `src/` that computes something (a normalisation, a coding scheme, an exclusion rule) gets a
-  small test with an example worked out by hand. Use testthat in R, or unittest or pytest in Python.
-- A failing check or test is fixed at its cause. Never change the expected value to match the output, and never
+- Test each calculation in `R/` or `src/` against an example worked out by hand. Include normalisation,
+  coding schemes and exclusion rules. Use testthat in R, or unittest or pytest in Python.
+- Find and fix the cause of each failed check or test. Never change the expected value to match the output, and never
   remove or loosen a check to make it pass. Tell the researcher when a check fails and why.
 
 ## Scope
 
-Change what the task needs and nothing else. A rename, a new style or a restructuring of code that works is
-proposed to the researcher, never done on the side. Before writing a helper, search the project for one that does
-the same job.
+Limit changes to the task. Ask the researcher before renaming, restyling or restructuring working code.
+Before writing a helper, search the project for one that does the same job.
 
 ## Figures
 

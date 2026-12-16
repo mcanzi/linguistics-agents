@@ -4,9 +4,8 @@ import hashlib
 import json
 import math
 from itertools import zip_longest
-from pathlib import Path
 
-from common import DECISIONS, DICTIONARY, ROOT, ProjectError, inside
+from common import DECISIONS, DICTIONARY, ROOT, ProjectError, inside, local
 from evidence import REGISTER, validate_claims
 
 PLAN = "study.json"
@@ -32,16 +31,6 @@ def checksum(path):
         for chunk in iter(lambda: source.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
-
-
-def local(name, root=ROOT):
-    if not isinstance(name, str) or not name or "\x00" in name or "\\" in name or ":" in name:
-        raise ProjectError("Use relative file names with forward slashes.")
-    path = root / name
-    if (Path(name).is_absolute() or path.relative_to(root).as_posix() != name or
-            ".." in path.parts or ".git" in path.parts or path.resolve() != path or path == root):
-        raise ProjectError(f"Use a regular project file without links: {name}")
-    return path
 
 
 def strings(value):

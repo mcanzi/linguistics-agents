@@ -5,7 +5,7 @@
     python3 new_project.py FOLDER --update
 
 It creates the folders, AGENTS.md, README.md, decisions.md, data/data-dict.yaml, .gitignore, ai_usage.csv and
-tools/, writes the hook settings of each harness named with --harness, starts a git repository and makes the raw
+tools/, writes the hook settings of each harness named with --harness, initialises a Git repository and makes the raw
 data read-only. --update replaces the scripts in tools/ and the hook settings with those of this version of the
 skill. Existing research documents stay as they are.
 """
@@ -17,8 +17,8 @@ from pathlib import Path
 
 from ai_log import write_rows
 from common import (CONFIG, DICTIONARY, HOOKS, LOG, MARK, TOOL_PATHS, ProjectError, entry, from_json, git, git_root,
-                    hook_groups, load_config, managed_hook, protect, raw_checks)
-from study import PLAN, local, read_plan, study_files
+                    hook_groups, load_config, local, managed_hook, protect, raw_checks)
+from study import PLAN, read_plan, study_files
 
 SKILL = Path(__file__).resolve().parents[1]
 ASSETS = SKILL / "assets"
@@ -95,19 +95,6 @@ def tool_copy(name, version):
     return f"# From linguistics-agents {version}: skills/linguistics-research/scripts/{name}\n{source}"
 
 
-def start_git(root):
-    """Starts a git repository in the folder unless it has one. A folder inside another repository stops the setup,
-    since a project needs a repository of its own."""
-    top = git_root(root)
-    if top is None:
-        git(root, "init", "-q")
-        return True
-    if top != root:
-        raise ProjectError(f"{root} is inside the git repository {top}. Run this in {top}, or in a folder outside "
-                           "it.")
-    return False
-
-
 def setup(root, title, harnesses, language, personal, update, example_inputs, manuscript):
     """Creates what is missing and returns the files created, updated and kept, and the notes for the researcher."""
     root.mkdir(parents=True, exist_ok=True)
@@ -132,9 +119,16 @@ def setup(root, title, harnesses, language, personal, update, example_inputs, ma
     folders = FOLDERS + tuple(CODE[language])
     targets = [*folders, LOG.as_posix(), *(target for _, target in TEMPLATES), *TOOL_PATHS]
     for name in targets:
-        local(name, root)
+        path = local(name, root)
+        if name in TOOL_PATHS and path.exists() and not existed:
+            raise ProjectError(f"{name} already exists in an unmanaged project. Review it before setup.")
     created, updated, kept, notes = [], [], [], []
-    if start_git(root):
+    top = git_root(root)
+    if top and top != root:
+        raise ProjectError(f"{root} is inside the git repository {top}. Choose a separate folder.")
+    protect(root / config["raw"])
+    if top is None:
+        git(root, "init", "-q")
         created.append(".git")
     for folder in folders:
         (root / folder).mkdir(parents=True, exist_ok=True)
@@ -195,24 +189,23 @@ def setup(root, title, harnesses, language, personal, update, example_inputs, ma
     if not harnesses:
         notes.append("No hook settings were written: run again with --harness and the tools the researcher uses.")
     notes.extend(raw_checks(root, config))
-    protect(root / config["raw"])
     return created, updated, kept, notes
 
 
 def main(argv):
-    parser = argparse.ArgumentParser(description="Set up a research project, or add what an existing one lacks.")
+    parser = argparse.ArgumentParser(description="Set up a new research project or add missing files to an existing one.")
     parser.add_argument("folder", nargs="?", default=".", help="the project folder, created if missing")
     study = parser.add_mutually_exclusive_group()
     study.add_argument("--example", choices=sorted(p.name for p in EXAMPLES.iterdir() if (p / PLAN).is_file()),
                        help="copy a simling study into a new folder")
     study.add_argument("--manuscript", choices=MANUSCRIPTS,
-                       help="writing format for a new README (recommended default: Quarto)")
-    parser.add_argument("--title", help="the project's title; the folder name when left out")
+                       help="manuscript format to list in a new README (default is Quarto)")
+    parser.add_argument("--title", help="project title (defaults to the folder name)")
     parser.add_argument("--harness", action="append", default=[], choices=list(HOOKS),
-                        help="a tool that should run the project's hooks; give it once for each tool")
+                        help="run project hooks with this tool (repeat for each tool)")
     parser.add_argument("--language", choices=list(CODE), default="r", help="the language of the analysis")
     parser.add_argument("--personal-data", choices=("yes", "no"),
-                        help="whether the raw data hold personal data; yes for a new project when left out")
+                        help="whether raw data contain personal information (defaults to yes for new projects)")
     parser.add_argument("--update", action="store_true", help="replace tools/ and the hook settings")
     args = parser.parse_args(argv)
     root = Path(args.folder).expanduser()

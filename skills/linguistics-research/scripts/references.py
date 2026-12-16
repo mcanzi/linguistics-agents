@@ -1,4 +1,4 @@
-"""Check the references of a paper against the metadata registered for their DOIs.
+"""Check the references in a paper against their DOI records.
 
     python3 tools/references.py
     python3 tools/references.py paper/references.bib
@@ -20,7 +20,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from common import ROOT, ProjectError, entry, field, from_json
+from common import ROOT, ProjectError, entry, field, from_json, local
 
 RESOLVER = "https://doi.org/"
 ACCEPT = "application/vnd.citationstyles.csl+json"
@@ -274,11 +274,12 @@ def check(items, resolver):
 
 
 def main(argv):
-    parser = argparse.ArgumentParser(description="Check references against the metadata of their DOIs.")
-    parser.add_argument("files", nargs="*", type=Path, help="BibTeX or CSL JSON files; paper/*.bib when left out")
+    parser = argparse.ArgumentParser(description="Check references against their DOI records.")
+    parser.add_argument("files", nargs="*", type=Path, help="BibTeX or CSL JSON files (defaults to paper/*.bib)")
     parser.add_argument("--resolver", default=RESOLVER, help="the DOI resolver, for tests and local mirrors")
     args = parser.parse_args(argv)
-    files = args.files or sorted((ROOT / "paper").glob("*.bib"))
+    files = args.files or [local(path.relative_to(ROOT).as_posix()) for path in
+                           sorted(local("paper").glob("*.bib"))]
     if not files:
         raise ProjectError("No .bib file in paper/: name the bibliography, as in "
                            "python3 tools/references.py paper/references.bib")

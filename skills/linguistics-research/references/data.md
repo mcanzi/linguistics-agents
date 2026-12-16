@@ -42,17 +42,19 @@ After each import, join, filter or reshape, check and report the following.
 - List factor levels and the range of each measure.
 - Count missing values in each column and explain why they are missing.
 
-Generate a table of exclusions from the analysis code. Follow `assets/exclusions.csv` for the columns.
+Generate a table of exclusions from the analysis code.
 Count distinct participants and items before and after each step. An item is removed only when its last
-observation disappears. Include zero counts and keep the rule order. Register the table as a result in
-`study.json`.
+observation disappears. Include zero counts and keep the rule order.
+
+### With project tools
+
+Use `assets/exclusions.csv` for the columns and register the table as a result in `study.json`.
 
 ## data-dict.yaml
 
 `data/data-dict.yaml` describes every derived table, column by column, in the data-dict format of the tidyverse team. It
-is a YAML file that people and agents read and write together, and `check_project.py` reports derived data files that it
-does not name. For CSV and TSV use the block layout below with `name` first. The checker compares headers with these
-column names. Other formats receive a table lookup only. The format is an early preview (version 0.0.3 of the tool,
+is a YAML file. For CSV and TSV use the block layout below with `name` first. Compare headers with
+the column names in the dictionary. The format is an early preview (version 0.0.3 of the tool,
 0.1.0 of the format) and may change before its version 1.0.
 
 ```yaml
@@ -103,11 +105,11 @@ tables:
 
 Write descriptions with the researcher. Ask what each column means, how it was measured and why values are missing,
 and never guess. A table's name is the stem of its file (`formants` for `data/formants.csv`), and `origin` points to
-the code that made the data, relative to the dictionary. A column that has to hold personal data gets
-`display: restricted` and made-up examples.
+the code that made the data, relative to the dictionary. If a column must contain personal data, use
+`display: restricted` and invented examples.
 
 For the example above, put both Parquet files beside the dictionary. Paths under `source` are relative
-to the dictionary. For CSV and TSV, omit the Parquet entries and use `check_project.py` to compare headers.
+to the dictionary. For CSV and TSV, omit the Parquet entries.
 
 ```sh
 uv tool install data-dict-yaml
@@ -116,9 +118,13 @@ data-dict validate-data data/data-dict.yaml
 data-dict render data/data-dict.yaml -o output/data-dict.html
 ```
 
-`check_project.py` runs `validate-spec` when available. Run `validate-data` separately to check Parquet
-values. To start a new dictionary, run `data-dict draft data/formants.parquet data/speakers.parquet -o data/draft.yaml`
+Run `validate-data` separately to check Parquet values. To start a new dictionary, run `data-dict draft data/formants.parquet data/speakers.parquet -o data/draft.yaml`
 and review the draft before copying entries. R users can use the `datadict` package.
+
+### With project tools
+
+`check_project.py` runs `validate-spec` when available. It checks derived table names and compares
+CSV and TSV headers with the dictionary. Other recognised formats require [review](privacy.md).
 
 ## Comparing versions of a table
 
@@ -129,9 +135,8 @@ files by rows, columns and cells, matched on key columns. It has no released bin
 
 ## Checksums of raw data
 
-Record the SHA256 checksum of each input in `study.json`. Follow the
-[checksum instructions](replication.md) and check that file names contain no identifying information before
-committing the plan.
+Record the SHA256 checksum of each input in the [reproduction plan](replication.md). Check that file names
+contain no identifying information before committing the plan.
 
 ## Sharing and citing data
 

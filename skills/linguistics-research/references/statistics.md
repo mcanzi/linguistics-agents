@@ -65,8 +65,8 @@ document and `decisions.md`. In a preregistered study, the plan fixes the order 
 
 For Gaussian linear mixed models fitted with `lmer()`, use the same observations and response in both models.
 
-- To compare nested fixed effects, keep the random effects unchanged. `anova(fit_reduced, fit_full)`
-  refits REML fits by maximum likelihood by default.
+- To compare nested fixed effects, keep the random effects unchanged. By default, `anova(fit_reduced, fit_full)`
+  uses maximum likelihood to refit models originally fitted by REML.
 - With identical fixed effects, two nested random effects structures fitted by REML can be compared
   with `anova(fit_reduced, fit_full, refit = FALSE)`. A variance of zero lies on the boundary, so the
   usual chi-squared approximation for a likelihood ratio test can be inaccurate.
@@ -87,9 +87,10 @@ Adding participants alone does not make up for few items, since power then level
 ## Researcher degrees of freedom
 
 Trying several analyses and reporting the one that gives a significant result inflates false positives, most often
-without anyone intending it. Roettger (2019) simulated a phonetic study with no true effect. Testing three acoustic
-measures and trying a binary covariate as a main effect or in an interaction gave at least one significant result
-in 31.5% of data sets instead of 5%, and in 28% when the measures were correlated (r = 0.5). Correlated measures
+without anyone intending it. Roettger (2019) simulated a phonetic study with no true effect. The simulation tested three acoustic
+measures and included a binary covariate as a main effect or in an interaction. At a nominal rate of 5%,
+at least one result was significant in 31.5% of data sets. When the measures were correlated (r = .50),
+the proportion was 28%. Correlated measures
 therefore still need a correction for multiple comparisons.
 
 Every choice that could have gone otherwise (the measure, the exclusions, the transformation, the model) is fixed
@@ -107,6 +108,8 @@ Give each fit a name. Save the retained sample sizes, estimate and uncertainty t
 failed fits. Compare the same contrast in the same units. If the alternatives answer different questions, explain
 the difference before comparing them. Report all attempts and say whether the direction or magnitude changes
 the interpretation. Label choices made after seeing the results as exploratory.
+
+### With project tools
 
 The [reaction time example](../assets/examples/experiment/README.md) fits the same model with and without
 the training participant and checks both reported changes against one table.

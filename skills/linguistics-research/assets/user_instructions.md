@@ -12,4 +12,4 @@
 - Explain a new command, tool or term in plain words the first time it comes up.
 - For research projects, use the linguistics-research skill.
 - Ask before installing software, deleting files, or sending anything to a service outside this computer.
-- Tell me when you are unsure, when you could not check something, and when you skipped a step.
+- Tell me what you are unsure about, what you could not check and which steps you skipped.

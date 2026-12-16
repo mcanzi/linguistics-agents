@@ -8,6 +8,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 
 
+def local_links(path, code):
+    for link in re.findall(r"\]\(([^ )]+)\)", code):
+        if not link.startswith(("https://", "http://", "mailto:", "#")):
+            yield path.parent / link.partition("#")[0]
+
+
 def inventory():
     listing = subprocess.run(["git", "ls-files", "-co", "--exclude-standard", "-z"], cwd=ROOT,
                              capture_output=True, check=True, encoding="utf-8").stdout
@@ -18,11 +24,9 @@ def inventory():
             continue
         code = path.read_text(encoding="utf-8")
         if path.suffix in (".md", ".qmd"):
-            for link in re.findall(r"\]\(([^ )]+)\)", code):
-                if not link.startswith(("https://", "http://", "mailto:", "#")):
-                    target = path.parent / link.partition("#")[0]
-                    if not target.exists():
-                        yield f"{name} links to missing {link}"
+            for target in local_links(path, code):
+                if not target.exists():
+                    yield f"{name} links to missing {target}"
         if path.suffix == ".md":
             continue
         if path.suffix == ".py":

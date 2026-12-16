@@ -2,7 +2,7 @@
 import csv
 import re
 
-from common import DICTIONARY, ProjectError
+from common import DICTIONARY, ProjectError, local
 
 HEADER_LIMIT = 65536
 TABLES = {".csv": ",", ".tsv": "\t"}
@@ -23,7 +23,7 @@ def header(path):
 
 
 def tables(root):
-    path = root / DICTIONARY
+    path = local(DICTIONARY.as_posix(), root)
     if not path.is_file():
         return {}
     result = {}

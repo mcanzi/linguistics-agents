@@ -1,0 +1,27 @@
+# linguistics-research <img src=".claude-plugin/icon.png" align="right" height="139" alt="linguistics-research logo, three sifakas reading books on branches in a forest" />
+
+Use this skill to plan a linguistics study, evaluate an analysis or review a manuscript.
+This edition includes research guides without scripts. You can use them without giving an agent access
+to your project folder. Use simulated examples when the original data must stay private.
+
+{{editions}}
+
+## Installation
+
+The full edition already includes these guides. To install the guides alone, download and extract this
+repository. Copy `skills/linguistics-research` to your agent's skills folder. For Claude Code, use
+`~/.claude/skills/`.
+
+## Example requests
+
+* “Two annotators disagree on syllable boundaries. How should I define a match and report agreement?”
+* “My reaction time model has a singular fit. Which parts of the design should I check first?”
+* “Compare the exclusions in this methods section with my preregistration. List discrepancies by hypothesis.”
+
+The [skill instructions](skills/linguistics-research/SKILL.md) link to each guide. This edition is generated
+from the shared guides in [linguistics-agents](https://github.com/mcanzi/linguistics-agents).
+Send corrections there so that both editions receive them.
+
+## Licence
+
+MIT © Massimiliano Canzi.

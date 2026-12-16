@@ -9,7 +9,7 @@ Data about Indigenous peoples follow the CARE principles of collective benefit, 
 and ethics alongside the FAIR principles for data sharing.
 
 Recordings and transcripts are personal data ([privacy.md](privacy.md)). Some archives, such as PARADISEC, forbid
-uploading their data to online services that keep them, and that includes AI models in the cloud.
+uploads to online services that retain their data, including cloud services that run AI models.
 
 ## ELAN
 
@@ -24,8 +24,8 @@ and the value.
 
 ## FLEx
 
-Export lexicons and interlinear texts from FLEx to XML for analysis and archiving. Keep the exports in `data/raw/`,
-dated, since the FLEx project itself keeps changing.
+Export lexicons and interlinear texts from FLEx to XML for analysis and archiving. As the FLEx project changes,
+keep dated exports in `data/raw/`.
 
 ## Glosses
 
@@ -68,8 +68,8 @@ every table. The Python package `pycldf` reads, writes and validates CLDF datase
 
 - Cite every database with the version used, such as the Zenodo DOI of a CLDF release.
 - Account for geography and genealogy when sampling languages. Use Glottolog's classification for families.
-- Coding decisions (how a feature was decided for each language, from which source) go into `decisions.md` or a
-  source column, with page numbers.
+- Record how you coded each feature for each language in `decisions.md` or a source column. Cite the source
+  and page numbers.
 
 ## Sources
 

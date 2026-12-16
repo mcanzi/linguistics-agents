@@ -49,6 +49,29 @@ class NewProjectTest(unittest.TestCase):
         self.assertEqual(readme.read_text(), "Study notes")
         self.assertEqual(paper.read_text(), "Existing draft")
 
+    def test_unrelated_tool_is_never_installed_as_a_hook(self):
+        base = folder(self)
+        root = base / "study"
+        tool = write(root / "tools/hook.py", "other project")
+        for options in ([], ["--update"]):
+            done = run([NEW_PROJECT, root, "--harness", "codex", *options], environment(base))
+            self.assertIn("tools/hook.py", done.stderr)
+            self.assertEqual(tool.read_text(), "other project")
+            self.assertFalse((root / ".codex/hooks.json").exists())
+
+    def test_hard_links_keep_the_original_data_and_permissions(self):
+        for name in ("data/raw/sample", "tools/common.py"):
+            base = folder(self)
+            original = write(base / "original", "keep")
+            mode = original.stat().st_mode
+            target = base / "study" / name
+            target.parent.mkdir(parents=True)
+            os.link(original, target)
+            done = run([NEW_PROJECT, base / "study", "--update"], environment(base))
+            self.assertIn("link", done.stderr)
+            self.assertEqual((original.read_text(), original.stat().st_mode), ("keep", mode))
+            self.assertFalse((base / "study/.git").exists())
+
     def test_creates_the_project(self):
         root, _ = project(self, "--title", "Vowel formants", "--harness", "claude-code", "--harness", "codex")
         agents = (root / "AGENTS.md").read_text(encoding="utf-8")

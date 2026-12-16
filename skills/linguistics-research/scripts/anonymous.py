@@ -1,14 +1,14 @@
-"""Find what could identify the authors in the files of a copy for anonymous review: their names and email
-addresses from Git and CITATION.cff, the owners of the Git remotes, the home folder and any words the researcher
-adds. workflow.py runs it with `archive --anonymous`. It prints the file, the line number and the term, never the
-line itself, and lists the files that are not text, whose contents and document properties need a check by hand.
+"""Check a copy for anonymous review with `workflow.py archive --anonymous`.
+
+Search for names and email addresses from Git and CITATION.cff, owners of Git remotes, the home folder
+and any words the researcher adds. Report the file, line number and matching term without printing the line.
+List binary files so the researcher can check their contents and document properties by hand.
 """
 import os
 import re
 import subprocess
 
-from common import ROOT, git, has_git
-from study import local
+from common import ROOT, git, has_git, local
 
 IDENT = re.compile(r"(.*?) <(.*?)>")
 OWNER = re.compile(r"(?:://|@)[^/:]+[/:](?:.*/)?([^/]+)/[^/]+$")
@@ -60,7 +60,7 @@ def identifying_terms(hide, repository):
     home = os.path.expanduser("~")
     terms += [home, home.replace("\\", "/"), home.replace("/", "\\")]
     sources.append("the home folder")
-    if (ROOT / "CITATION.cff").is_file():
+    if local("CITATION.cff").is_file():
         terms += citation_authors(ROOT / "CITATION.cff")
         sources.append("CITATION.cff")
     if hide:

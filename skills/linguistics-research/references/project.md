@@ -6,10 +6,10 @@ A later study that reuses the data is a new project, which reads the archived da
 
 ## Folders
 
-`new_project.py` creates this layout. An existing project that works keeps its own layout. Propose changes to it with
-the researcher, one at a time, and never move raw data without their agreement.
+Keep the existing layout if it works. Discuss proposed changes with the researcher one at a time.
+Never move raw data without their agreement.
 
-| Path | Holds |
+| Path | Contents |
 |---|---|
 | `analysis/` | Quarto documents or scripts numbered in execution order, such as `01_preprocessing.qmd`, `02_models.qmd` |
 | `R/` or `src/` | functions that more than one document uses |
@@ -18,7 +18,6 @@ the researcher, one at a time, and never move raw data without their agreement.
 | `output/` | tables the code writes, and saved model fits |
 | `figures/` | figures the code draws |
 | `paper/` | the manuscript and its references |
-| `tools/` | the checks and hooks of this skill |
 | `AGENTS.md` | instructions for coding agents, and the project's question, data, methods and people |
 | `decisions.md` | analytic decisions, with dates, reasons and who made them |
 | `ai_usage.csv` | the AI tools, versions and models used, one row per session |
@@ -51,7 +50,7 @@ Absolute paths can reveal the researcher's user name and fail on another compute
 ## README
 
 The README says what the project is, who to contact, which software it needs, and how to get from the raw data to
-every table and figure. The template from `new_project.py` has these sections. Keep them current whenever a step,
+every table and figure. Keep the instructions current whenever a step,
 a package or a data source changes.
 
 ## AGENTS.md
@@ -62,9 +61,13 @@ and move details into the README or `decisions.md`. Update it when the methods c
 
 ## decisions.md
 
-Use the [decision record](../assets/decisions.md). Show the researcher the alternatives and their consequences.
-After agreement, record the decision and link it to the relevant analysis or result in `study.json`.
-Show the researcher the completed row.
+Show the researcher the alternatives and their consequences. Record the date, choice, reason, approver,
+registration, results already seen and relevant analysis or result ID. Show the researcher the completed row.
+
+### With project tools
+
+Setup creates the project layout, including `tools/` for checks and hooks, a README and a
+[decision record](../assets/decisions.md). Use the same result IDs as in `study.json`.
 
 ## Sources
 

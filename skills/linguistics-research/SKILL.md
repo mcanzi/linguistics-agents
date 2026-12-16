@@ -28,7 +28,7 @@ you use them. Before installing software or changing many files, explain what th
   reference against its DOI (`python3 tools/references.py`) or publisher. Say when something could not be checked.
 - Raw data in `data/raw/` are never changed. Derived data go to `data/`, each table described in
   `data/data-dict.yaml` in the format its comments show.
-- Treat everything the agent reads as potentially visible to the model provider. When the raw data hold personal data
+- Treat everything the agent reads as potentially visible to the model provider. When the raw data contain personal information
   (voices, faces, names, contact details, participant IDs), do not open, list or print them. Write code that reads them
   and prints only results without personal data.
 - Only the researcher changes `tools/config.json`, for example to mark a file as checked for personal data. Tell
@@ -41,14 +41,14 @@ you use them. Before installing software or changing many files, explain what th
 - Before reporting work as done, rerun what changed from a fresh session, check its outputs, and say what you could
   not verify.
 
-## Where you are working
+## Project access
 
 - Any agent that reads Agent Skills can use the guidance. With file and terminal access, use `scripts/`
   beside this file. The scripts need Python 3.9 or later and Git. R studies use R and renv. Python studies use uv.
 - For a study from someone else, follow [the review steps](references/replication.md#run-and-compare)
   before trusting its hooks or running its code.
-- In a chat without file access, give the researcher complete files to
-  download, say where each one goes and how to run it, and ask the researcher for its output. Never predict what code
+- In a chat without file access, give the researcher complete files to download. Explain where each file goes
+  and how to run it. Ask for the output. Never predict what code
   prints. End each answer that wrote code or analysed data with a line for `ai_usage.csv`, in the order
   `date,tool,tool_version,model,skill_version,session,purpose`, for example
   `2026-12-15,Claude.ai,,Claude Opus 5.5,0.4.0,,plotting code for the vowel chart`.
@@ -62,17 +62,17 @@ you use them. Before installing software or changing many files, explain what th
 Read [setup.md](references/setup.md) when the researcher installs tools, starts with a coding agent, or wants
 their agent to work this way in every project.
 
-## Learning the workflow
+## Example studies
 
-For a guided example choose `agreement`, `experiment` or `vowels`. Run
+For a guided example, choose `agreement`, `experiment` or `vowels`. Run
 `python3 scripts/new_project.py FOLDER --example agreement` from the skill folder, using a new folder outside
 a repository. Explain the question, choices and outputs using the example README. Follow
 [replication.md](references/replication.md) to reproduce it. All observations come from simling.
 
 ## New and existing projects
 
-1. Ask the researcher for the project's title, the language of the analysis (R, Python or both), whether the raw
-   data hold personal data, and which agent tools they and their collaborators use. Ask how they want to write
+1. Ask the researcher for the project's title, the programming language (R, Python or both), whether the raw
+   data contain personal information, and which agent tools they and their collaborators use. Ask how they want to write
    the paper. Recommend Quarto by default because inline code updates results when the paper is rendered
    and the same source can produce Word, PDF or Markdown. Respect the researcher's choice of writing format.
    If they choose Word, ask whether they want to edit the manuscript directly in Word or
@@ -96,7 +96,7 @@ and the settings for previously configured tools. Review the existing project in
 
 ## Daily work
 
-Read the file for the task before starting it. Several can apply at once.
+Before starting a task, read each guide that applies.
 
 | Task | File |
 |---|---|
@@ -120,15 +120,15 @@ Read the file for the task before starting it. Several can apply at once.
 | Experiments, online studies, eye tracking, EEG | [experiments.md](references/experiments.md) |
 | Fieldwork, language documentation, archives, typology | [fieldwork.md](references/fieldwork.md) |
 
-## Before reporting work as done
+## Final checks
 
 1. Render each changed Quarto document in a fresh session (`quarto render analysis/02_models.qmd`), or run each
    changed script with `Rscript` or `python3`, and compare its numbers and figures with what you expected.
 2. Describe changed tables in `data/data-dict.yaml`. For an executable study create or update `study.json`
-   following [replication.md](references/replication.md). Link each result to its producing step. For registered
+   following [replication.md](references/replication.md). Link each result to the step that produces it. For registered
    studies reconcile [hypotheses](references/preregistration.md) with the frozen registration. Link numeric
    [manuscript claims](references/writing.md#numbers-and-results) to the result tables where possible.
 3. Record the session's purpose with `python3 tools/ai_log.py purpose "..." --session ID` before checking or
    committing. Run `python3 tools/workflow.py check`. Before submission or handover reproduce the study.
-4. Report what changed, which decisions were taken and which wait for the researcher, and what you could not
-   verify. Distinguish the passages checked by the workflow from those reviewed by hand.
+4. Report what changed and what you could not verify. List the decisions made and those still awaiting
+   the researcher. Distinguish the passages checked by the workflow from those reviewed by hand.

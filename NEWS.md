@@ -1,5 +1,9 @@
 # linguistics-agents 0.4.0
 
+* Added a guidance edition for researchers who want the methods guides without installing project tools.
+* Setup now stops before adopting unrelated tools or changing the permissions of hard linked raw files.
+  The session log uses an atomic replacement and respects read only files. Hooks check paths through
+  symbolic links and stop a commit when table inspection fails.
 * The privacy check now flags Excel files and other recognised binary tables for researcher review.
 * Corrected the data dictionary, Git recovery steps, package and cache instructions, and guidance on
   mixed models, vowel normalisation and experiment timing.

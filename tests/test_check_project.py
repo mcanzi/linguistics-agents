@@ -12,6 +12,16 @@ class CheckProjectTest(unittest.TestCase):
     def check(self, *args):
         return run([self.root / "tools" / "check_project.py", *args], self.env, cwd=self.root)
 
+    @unittest.skipIf(os.name == "nt", "creating symbolic links can require administrator rights")
+    def test_linked_table_cannot_pass_as_a_staged_header(self):
+        path = self.root / "table.csv"
+        path.symlink_to(write(self.root.parent / "private", "email\n"))
+        git(self.root, self.env, "add", "table.csv")
+        for args in ((), ("--all",)):
+            done = self.check(*args)
+            self.assertIn("link", done.stderr)
+            self.assertNotIn("email", done.stdout)
+
     def test_staged_bytes(self):
         table = write(self.root / "table.csv", "email\n")
         git(self.root, self.env, "add", "table.csv")

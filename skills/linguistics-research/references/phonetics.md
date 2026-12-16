@@ -4,8 +4,8 @@
 
 - Record and keep audio in a lossless format, WAV or FLAC. MP3 and other lossy formats change the spectrum and are
   not used for acoustic measures. For archiving, PARADISEC asks for WAV as close to 24 bit and 96 kHz as possible.
-- The original recordings stay unchanged in `data/raw/`. Cut, resampled or filtered versions are made by code into
-  another folder outside Git, and the code says how.
+- Keep the original recordings unchanged in `data/raw/`. Use code to cut, resample or filter copies. Document
+  each operation in the code and save the copies in a separate folder outside Git.
 - Recordings identify their speakers and are personal data ([privacy.md](privacy.md)). They stay out of Git and go
   to an archive with access conditions, as the consent form allows.
 
@@ -53,7 +53,7 @@ mfa validate data/raw/corpus english_us_arpa english_us_arpa
 mfa align data/raw/corpus english_us_arpa english_us_arpa data/aligned
 ```
 
-The corpus folder holds pairs of sound and transcription files with the same name, and the output is TextGrids.
+Pair each sound file with a transcript of the same base name in the corpus folder. The aligner produces TextGrids.
 For personal data, have the researcher review and run the alignment script locally. Keep identifying file names
 and command output out of the agent session. List the output folder in `.gitignore` when the
 transcripts hold personal data. Model names and model versions change between releases, so record the MFA version

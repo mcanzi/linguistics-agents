@@ -1,8 +1,12 @@
 # Language models as research instruments
 
-If a model supplies labels, transcriptions, stimuli, judgments or responses used as observations, its output is
-research data. Continue logging coding assistance in `ai_usage.csv`. Copy `assets/ai_instrument.csv` to the project
-for the research runs. Give each run a stable ID and link it to the relevant analysis and decision.
+If a model supplies labels, transcriptions, stimuli, judgements or responses used as observations, its output is
+research data. Log coding assistance in `ai_usage.csv` and research runs in a separate table. Give each run
+a stable ID and link it to the relevant analysis and decision.
+
+### With project tools
+
+Copy `assets/ai_instrument.csv` to the project for the research runs.
 
 ## Before collecting responses
 

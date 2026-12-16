@@ -1,8 +1,8 @@
-"""Checks a project before a commit: raw data, large files, possible personal data, undocumented data files, the
-lock file of the R or Python packages, and the log of AI use.
+"""Check for raw data, large files, possible personal data and undocumented data files before a commit.
+Also check the R or Python lockfile and the log of AI use.
 
-hook.py runs it when an agent commits. Run it by hand in the project folder, for the files staged for the next
-commit or with --all for every file in the project:
+hook.py runs it when an agent commits. Run either command in the project folder.
+The first checks staged files. The second checks every file in the project.
 
     python3 tools/check_project.py
     python3 tools/check_project.py --all
@@ -16,7 +16,7 @@ import tempfile
 from pathlib import Path
 
 from ai_log import read_rows, unexplained
-from common import CONFIG, DICTIONARY, LOG, ROOT, ProjectError, entry, git, inside, load_config, raw_checks
+from common import CONFIG, DICTIONARY, LOG, ROOT, ProjectError, entry, git, inside, load_config, local, raw_checks
 from dependencies import DOCUMENTS, LOCKS, dependencies
 from dictionary import HEADER_LIMIT, TABLES, compare, header, tables
 
@@ -108,12 +108,17 @@ def read_index(root, snapshot, names):
 def problems(root, scope="staged", declared=()):
     config = load_config(root)
     if scope == "all":
-        names = [name for name in sorted(set(files(root, scope)).union(declared)) if (root / name).is_file()]
+        names = [name for name in sorted(set(files(root, scope)).union(declared)) if local(name, root).is_file()]
         return raw_checks(root, config) + inspect_files(root, config, names, names, {})
-    tracked = set(listed(git(root, "ls-files", "-z")))
     changed = set(files(root, scope))
+    tracked = set()
+    for item in listed(git(root, "ls-files", "--stage", "-z")):
+        mode, _, name = item.partition("\t")
+        if name in changed and mode.startswith("120000 "):
+            raise ProjectError(f"Review the staged symbolic link before committing: {name}")
+        tracked.add(name)
     if scope == "commit_all":
-        tracked = {name for name in tracked if (root / name).is_file()}
+        tracked = {name for name in tracked if local(name, root).is_file()}
     if DICTIONARY.as_posix() in changed:
         changed.update(name for name in tracked if name.startswith("data/") and suffix(name) in DATA)
     names = sorted(changed & tracked)
@@ -122,7 +127,7 @@ def problems(root, scope="staged", declared=()):
     if any("\n" in name for name in tracked):
         raise ProjectError("Rename files containing line breaks before committing.")
     with tempfile.TemporaryDirectory() as folder:
-        snapshot = Path(folder)
+        snapshot = Path(folder).resolve()
         sizes = {}
         if names:
             query = "".join(f":{name}\n" for name in names)
@@ -193,7 +198,7 @@ def log_problems(root):
 def main(argv):
     parser = argparse.ArgumentParser(description="Check the project before a commit.")
     parser.add_argument("--all", action="store_true",
-                        help="check every file in the project; without it, only the staged files")
+                        help="check every project file (the default checks only staged files)")
     args = parser.parse_args(argv)
     found = problems(ROOT, "all" if args.all else "staged")
     print("\n".join(f"- {problem}" for problem in found) or "No problems found.")

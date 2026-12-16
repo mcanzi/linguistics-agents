@@ -19,6 +19,27 @@ class WorkflowTest(unittest.TestCase):
     def command(self, *args):
         return run(["tools/workflow.py", *args], self.env, cwd=self.root)
 
+    @unittest.skipIf(os.name == "nt", "creating symbolic links can require administrator rights")
+    def test_linked_project_records_are_not_read_or_updated(self):
+        for name, command in (("tools/config.json", "preview"), ("ai_usage.csv", "check")):
+            path = self.root / name
+            original = self.root.parent / path.name
+            path.rename(original)
+            path.symlink_to(original)
+            before = original.read_bytes()
+            if command == "check":
+                event = {"session_id": "sample", "hook_event_name": "SessionStart"}
+                self.assertIn("link", hook(self.root, self.env, "codex", event).stderr)
+                self.assertEqual(original.read_bytes(), before)
+            self.assertIn("link", self.command(command).stderr)
+            original.replace(path)
+
+    def test_raw_folder_cannot_include_managed_files(self):
+        for name in (".git", "tools", "data", ".codex"):
+            configure(self.root, raw=name)
+            done = self.command("doctor")
+            self.assertIn("raw folder", done.stderr)
+
     def test_update_recovers_hooks_without_flags(self):
         hooks = self.root / ".codex/hooks.json"
         write(hooks, '{"custom": 1}')

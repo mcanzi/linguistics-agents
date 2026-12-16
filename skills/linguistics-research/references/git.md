@@ -25,18 +25,21 @@ Positron and RStudio show the same in their Git panes.
 
 A commit holds one change that belongs together, such as a new model, a fixed exclusion rule or a revised section, and
 its message says what changed. Small commits make it easy to find when a result changed and why. Record the session
-purpose and run staging and commit commands separately. A hook checks files before a command runs, so it cannot inspect
-changes staged later in that same command. Commit when the researcher agrees. With active hooks,
-`tools/check_project.py` checks recognised agent commits and reports when raw data, large files or possible personal
-data are staged ([privacy.md](privacy.md)).
+purpose and run staging and commit commands separately. Inspect the staged changes for raw data,
+identifiers and large files before committing ([privacy.md](privacy.md)).
+
+### With project tools
+
+Active hooks run `tools/check_project.py` before recognised commits. They cannot inspect files
+staged later in the same command.
 
 ## What the agent does on its own
 
 The agent may look (`status`, `diff`, `log`, `show`) and stage files. It commits after the researcher agrees and
-pushes only when they ask. Active hooks flag common commands that can discard or rewrite work, including `push --force`,
+pushes only when they ask. Commands that can discard or rewrite work include `push --force`,
 `reset --hard`, `clean -f`, `checkout` or `restore` of changed files, `branch -D`, `rebase`, `commit --amend`,
-`stash drop`, `stash clear`, `filter-branch` and `filter-repo`. When one of these is needed, explain what it would
-do, and the researcher runs it themselves.
+`stash drop`, `stash clear`, `filter-branch` and `filter-repo`. Explain what these commands can do.
+If the project needs one, have the researcher run it.
 
 ## What stays out of Git
 
@@ -47,7 +50,7 @@ will hold.
 When personal or raw data were committed by mistake, tell the researcher at once. A later commit that deletes the
 file leaves it in the history. Stop before pushing. If only the latest local commit introduced the file, the researcher
 can remove it from the index with `git rm --cached -- FILE`, add an ignore rule, check the staged changes
-and run `git commit --amend --no-edit`. This replaces even a first commit and keeps the working copy.
+and run `git commit --amend --no-edit`. The command replaces even a first commit and keeps the working copy.
 The old commit may still be recoverable. If earlier commits or other branches contain the file,
 ask the institution for help with the history. If it was pushed, treat the data as published. The researcher
 follows the data protection procedure of their institution, and removing the data from the history is their
@@ -55,9 +58,8 @@ decision.
 
 ## Remote copies
 
-A project without a remote keeps its whole history in its own folder, and only there. Back up that folder like any
-other research data, for example to the institution's storage. `python3 tools/workflow.py doctor` notes when a
-project has no remote.
+Without a remote, the project folder holds the only copy of the Git history. Back up that folder like any
+other research data, for example to the institution's storage.
 
 A remote is a copy of the repository on a server. Ask which host the institution recommends for research. Some
 universities run their own GitLab. A remote starts private and is made public when the researcher decides, often
@@ -82,8 +84,12 @@ Each host adds collaborators in the settings of the repository.
 
 GitHub warns about files over 50 MiB and refuses files over 100 MiB. GitHub recommends repositories under 1 GB, and
 strongly recommends under 5 GB. Other hosts set their own limits. Recordings, video and large raw data therefore stay
-out of Git and go to an archive ([data.md](data.md), [fieldwork.md](fieldwork.md)). `tools/config.json` sets the size
-above which `check_project.py` stops a commit (`max_file_mb`, 50 by default).
+out of Git and go to an archive ([data.md](data.md), [fieldwork.md](fieldwork.md)).
+
+### With project tools
+
+`tools/config.json` sets the commit size limit per file (`max_file_mb`, 50 by default).
+`python3 tools/workflow.py doctor` reports a project without a remote.
 
 ## Tags
 

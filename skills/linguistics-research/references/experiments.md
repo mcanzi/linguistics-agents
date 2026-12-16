@@ -2,10 +2,10 @@
 
 ## Experiment files
 
-The experiment's code, stimulus lists and instructions live in the project, in `experiment/`, so the version that
-collected the data is in Git. Tag the commit when data collection starts (`git tag data-collection-1`), and record
-any later change to the experiment in `decisions.md`. Stimulus lists, randomisation and counterbalancing are made by
-code with a seed, never by hand. Large stimulus files, such as audio and video, go to the archive with the data.
+Keep the code, stimulus lists and instructions in `experiment/` so Git records the version used to collect data.
+Tag the commit when data collection starts (`git tag data-collection-1`), and record
+any later change to the experiment in `decisions.md`. Use a seed in the code that generates stimulus lists and handles
+randomisation and counterbalancing. Large stimulus files, such as audio and video, go to the archive with the data.
 
 ## Software
 
@@ -16,15 +16,11 @@ code with a seed, never by hand. Large stimulus files, such as audio and video, 
 | PCIbex (PennController for Internet Based Experiments) | in the browser | cite Zehr & Schwarz (2018) |
 | Gorilla, lab.js, OpenSesame | in the browser or the lab | |
 
-Pin each library and plugin version. In this example the script addresses specify both versions.
+Pin each library and plugin version. Review remote dependencies and what the browser sends to each
+host. Keep a local copy of the exact versions when the licences permit.
 
-```html
-<script src="https://unpkg.com/jspsych@8.3.0"></script>
-<script src="https://unpkg.com/@jspsych/plugin-image-keyboard-response@2.2.0"></script>
-```
-
-jsPsych keeps the data in the browser's memory while the experiment runs, and they are lost when the window closes
-unless the experiment saves them, for example with `jsPsych.data.get().csv()` sent to a server. Every trial records
+jsPsych stores data in the browser's memory. Closing the window discards any unsaved data. One way to save
+them is to send the output of `jsPsych.data.get().csv()` to a server. Every trial records
 `trial_type`, `trial_index` and `time_elapsed` in milliseconds. Test saving with a pilot run before collecting data.
 
 ## Timing
@@ -39,10 +35,11 @@ cancels in a within-participant difference only if it is the same in both condit
 browser and operating system and consider differences in lag before comparing absolute times.
 
 The researchers used a button box and simple stimuli. A standard keyboard, a monitor's picture mode,
-screen scaling on Windows and heavier stimuli can add delays, some of which the software cannot detect, and timing changed
-between versions of the same package. A study that depends on exact timing, such as an EEG study whose triggers must
-match the stimuli, records the versions, tests the timing on its own setup with a photodiode and a microphone or a
-similar device, and reports the test.
+screen scaling on Windows and more demanding stimuli can add delays that the software may miss. Timing also
+varied between versions of the same package.
+
+If timing is critical, as when EEG triggers must coincide with stimuli, record the software versions and test
+timing on the equipment used for the study. Use a photodiode and a microphone or similar equipment. Report the test.
 
 ## Preregistration
 

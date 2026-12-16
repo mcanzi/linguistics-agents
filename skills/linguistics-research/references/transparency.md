@@ -1,22 +1,18 @@
 # Transparency about AI use
 
-Readers, reviewers and journals ask which AI tools were used, in which versions, and for what. Each project keeps
-the answer in `ai_usage.csv`, one row per session, and its analytic decisions in `decisions.md`.
+Readers, reviewers and journals ask which AI tools and versions the researcher used and why. Record these
+details in `ai_usage.csv`, one row per session. Keep analytic decisions in `decisions.md`.
 
 When AI outputs are observations or stimuli, follow [llms.md](llms.md) as well. A session summary alone cannot
 reconstruct a set of annotations.
 
 ## The log
 
-| Column | Holds | Filled in by |
-|---|---|---|
-| `date` | the day the session started | the hook, or by hand for a chat |
-| `tool` | Claude Code, Codex, Posit Assistant, or a chat such as Claude.ai | the hook, or by hand |
-| `tool_version` | the version of the tool | the hook, from the session's transcript |
-| `model` | the models the session used, separated by `; ` | the hook, from its input and the transcript |
-| `skill_version` | the version of this skill | the hook |
-| `session` | the tool's id for the session | the hook |
-| `purpose` | a few words on what the session was for | the agent, in words the researcher agrees with |
+For each session record the date, tool, tool version, model, skill version, session ID and purpose.
+Leave unknown fields empty. Name the task precisely, for example “plotting code for figure 2”.
+Check the record with the researcher.
+
+### With project tools
 
 The hooks add the row when a session starts and fill in the version and models when it ends. If a transcript
 entry or the Positron extension list cannot be parsed, check the warning and verify the row manually. When files changed
@@ -32,9 +28,6 @@ python3 tools/ai_log.py disclosure
 in the browser, with `--date` and `--tool-version` when they are known. `disclosure` prints one sentence for each
 tool, version and set of models, with the days and the purposes.
 
-Name the task, such as “data cleaning code”, “plotting code for figure 2”, “explaining a convergence warning”
-or “editing the methods section”. A reader should be able to tell which part of the study the agent assisted with.
-
 ## Disclosure statements
 
 Journals and conferences set their own rules, and the rules change, so read the current policy of the venue before
@@ -48,7 +41,7 @@ drafting a statement. The policies below illustrate how requirements differ.
   its use and the extent of its contribution. AI-generated images are allowed only when their inputs and source
   material can be verified.
 
-Draft the statement from `python3 tools/ai_log.py disclosure`, and let the researcher edit it. It names the tools,
+Draft the statement from the session log, and let the researcher edit it. It names the tools,
 their versions and models, what they were used for, and that the authors checked the output and are responsible for
 it. Adapt the following example to the actual record.
 

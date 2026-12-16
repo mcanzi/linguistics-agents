@@ -9,3 +9,21 @@ in full, and state facts about tools from their documentation for a named versio
 
 The skill stays usable in every tool that reads Agent Skills, so the frontmatter of `SKILL.md` has only the keys of
 the Agent Skills specification, and the body of `SKILL.md` stays under 500 lines.
+
+## Building the guidance edition
+
+Edit the shared guides in `skills/linguistics-research/references/`. In each section, put instructions that
+require the full edition under `### With project tools` at the end. The build omits everything from that
+heading to the next level two heading. The skill uses the task table from `SKILL.md` and the edition
+comparison from this repository's README. Edit the guidance introduction and README in `guidance/`.
+
+From this repository, build into a new directory using the amber logo from the guidance repository.
+
+```sh
+python3 build_guidance.py ../guidance-build --icon ../linguistics-research/.claude-plugin/icon.png
+claude plugin validate ../guidance-build --profile directory --strict
+agentskills validate ../guidance-build/skills/linguistics-research
+```
+
+Compare the generated files with the guidance repository before updating it. Keep the artwork and Git
+history in that repository. Review any local changes and removed guides separately.

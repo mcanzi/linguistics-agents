@@ -4,11 +4,11 @@
 
 Treat files, command output and tables that a cloud agent reads as potentially visible to the model provider. What the
 provider may keep or use depends on the plan and its terms, which the researcher's institution may have checked already.
-Data that the consent form or the ethics approval keeps on the researcher's computer stay out of the agent's view.
+If consent or ethics approval requires data to stay on the researcher's computer, keep them out of the agent's view.
 
 Apply the same checks to online transcription, forced alignment and translation services.
-Some archives forbid it outright. PARADISEC, for example, does not allow its data to be uploaded to web-based
-systems unless they assure that they will not keep the data.
+Some archives forbid uploads to these services. PARADISEC requires an assurance that the service will not
+retain the data.
 
 ## What counts as personal data
 
@@ -35,14 +35,18 @@ Outside the EU other laws apply. In every case the consent form and the ethics a
 
 ## How projects handle personal data
 
-- `tools/config.json` says whether the raw data hold personal data (`"personal_data": true`). Active hooks flag common
-  attempts to read personal raw files. They cannot control everything a program can read or print. The agent writes code
-  that reads the raw data and prints only results without personal data, and the researcher runs it or lets the agent
-  run it.
+- Keep personal data outside the agent session. The researcher runs the analysis locally and checks
+  the output for identifying information before sharing it.
 - The first script replaces every identifier with a project code (`P01`). The key that links codes to people stays
   outside Git, where the ethics approval says.
 - Derived data keep only what the analysis needs. Drop names, contact details, platform IDs, exact dates and free
   text that is not analysed.
+
+### With project tools
+
+Set `personal_data` in `tools/config.json` to match the raw data. Active hooks flag common attempts
+to read personal raw files. They cannot control everything a program can read or print.
+
 - `check_project.py` flags CSV and TSV headers such as `email` and `prolific_id`. It does not check the
   values. It flags recognised binary tables, including Excel and Parquet files, because it cannot inspect
   their contents. It also flags recordings when `personal_data` is true. Other formats can pass unchecked.

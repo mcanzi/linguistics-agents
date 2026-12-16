@@ -1,4 +1,4 @@
-# Simulation based power analysis
+# Estimating power by simulation
 
 Ask the researcher for the smallest effect of interest, its scale, the decision criterion and the resources
 available. Identify the source of each assumption. Separate pilot estimates from values chosen for sensitivity
@@ -10,8 +10,9 @@ analyses. Record the choices before simulating.
    missingness and exclusions. Save a master seed and a unique replicate ID for each design and scenario.
 3. Run the exact analysis and decision rule planned for the study, including any model simplification and
    multiplicity adjustment. Save one row per replicate with the estimate, decision and fit status.
-4. Report detections out of all attempts and the proportion of failed fits. If also reporting a rate among
-   successful fits, label its denominator. For independent simulations report Monte Carlo standard error
+4. Report the proportion of all attempts that detected the effect and the proportion of fits that failed.
+   If you also report the detection rate among successful fits, give its denominator.
+   For independent simulations, report the Monte Carlo standard error
    `sqrt(p * (1 - p) / n)` using the denominator of the rate. Choose the number of replicates for adequate precision.
 5. Repeat under the null to estimate false positives. Check the effect of smaller slopes, greater variability
    and higher attrition. Present the design choices to the researcher with uncertainty and cost.

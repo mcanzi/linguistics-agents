@@ -5,8 +5,8 @@ they assign the same label to every shared interval. Evaluate segmentation separ
 
 ## Coding manual
 
-For each label give its definition, an inclusion, a close exclusion and an ambiguous case. Specify whether several
-labels can apply. Give separate codes for absent, uncertain, inaudible and missing. Version the manual and keep a
+Define each label. Give an example that qualifies, one that narrowly fails to qualify and one that is ambiguous. Specify whether several
+labels can apply. Give separate codes for absent, uncertain, inaudible and missing. Record the manual version and keep a
 record of training items. Reserve independent items for evaluating agreement.
 
 ## Independent passes
@@ -24,5 +24,9 @@ or condition when that comparison was planned.
 
 Save the final label separately with the adjudicator, reason and references to the original rows. Keep independent
 agreement scores from before adjudication. If the manual changes, identify and recode affected units under the new
-version. For automated labels also follow [llms.md](llms.md). The agreement example compares an explicit positional
-rule with each simulated coder.
+version. For automated labels also follow [llms.md](llms.md).
+
+### With project tools
+
+The agreement example compares each simulated coder with a rule that marks only the first word of each
+utterance as accented.

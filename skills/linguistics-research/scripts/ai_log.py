@@ -1,7 +1,7 @@
-"""The project's log of AI use, ai_usage.csv: one row per agent session with its date, tool, tool version, models,
-the version of the linguistics-research skill, the session id and what the session was for.
+"""Log each agent session in one row of ai_usage.csv. Record the date, tool and version, models,
+version of the linguistics-research skill, session ID and purpose.
 
-hook.py fills in most of each row. From the command line, run in the project folder:
+hook.py fills in most of each row. Run these commands from the project folder.
 
     python3 tools/ai_log.py purpose "cleaned the formant data" --session ID
     python3 tools/ai_log.py add --tool "Claude.ai" --model "Claude Opus 5.5" --purpose "wrote the plotting code"
@@ -12,9 +12,10 @@ import csv
 import json
 import re
 import sys
+import tempfile
 from pathlib import Path
 
-from common import LOG, ROOT, ProjectError, entry, field, load_config, objects, records, today
+from common import LOG, ROOT, WRITABLE, ProjectError, entry, field, load_config, local, objects, records, today
 
 FIELDS = ("date", "tool", "tool_version", "model", "skill_version", "session", "purpose")
 TOOLS = {"claude-code": "Claude Code", "codex": "Codex", "posit-assistant": "Posit Assistant"}
@@ -23,19 +24,31 @@ NOT_RECORDED = "not recorded"
 SESSION = re.compile(r"[\w.-]+")
 
 
+def log_path(root):
+    return local(LOG.as_posix(), root)
+
+
 def read_rows(root):
     """The rows of ai_usage.csv, or none when the file does not exist yet."""
-    path = root / LOG
+    path = log_path(root)
     if not path.is_file():
         return []
     return list(records(path, FIELDS, exact=True))
 
 
 def write_rows(root, rows):
-    with (root / LOG).open("w", encoding="utf-8", newline="") as table:
-        writer = csv.DictWriter(table, fieldnames=FIELDS, lineterminator="\n")
-        writer.writeheader()
-        writer.writerows(rows)
+    path = log_path(root)
+    if path.exists() and not path.stat().st_mode & WRITABLE:
+        raise ProjectError(f"{LOG} is read-only. Check its permissions before logging.")
+    with tempfile.TemporaryDirectory(dir=root) as folder:
+        pending = Path(folder) / LOG
+        with pending.open("x", encoding="utf-8", newline="") as table:
+            writer = csv.DictWriter(table, fieldnames=FIELDS, lineterminator="\n")
+            writer.writeheader()
+            writer.writerows(rows)
+        if path.exists():
+            pending.chmod(path.stat().st_mode & 0o777)
+        pending.replace(path)
 
 
 def merged(old, new):
@@ -163,7 +176,7 @@ def main(argv):
     commands = parser.add_subparsers(dest="command", required=True)
     purpose = commands.add_parser("purpose", help="record what a session was for")
     purpose.add_argument("purpose", metavar="text")
-    purpose.add_argument("--session", help="the session id; the latest session when left out")
+    purpose.add_argument("--session", help="session ID (defaults to the latest session)")
     added = commands.add_parser("add", help="add a row for a session that no hook logged, such as a chat")
     added.add_argument("--tool", required=True)
     added.add_argument("--model", required=True)

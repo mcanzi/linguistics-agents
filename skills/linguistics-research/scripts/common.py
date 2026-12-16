@@ -1,4 +1,4 @@
-"""Helpers shared by the project scripts: the project folder, its settings, git and JSON Lines files.
+"""Project scripts share these functions for paths, settings, Git and JSON Lines files.
 
 new_project.py copies this file and the scripts that use it into a project's tools/ folder, so every path here is
 taken relative to the project that holds that folder.
@@ -44,10 +44,29 @@ def from_json(text, name, advice):
         raise ProjectError(f"{name} is not valid JSON ({error}){advice}")
 
 
+def check_regular(path):
+    info = path.lstat()
+    if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+        raise ProjectError(f"Use a regular file without links: {path.name}")
+    return info.st_mode
+
+
+def local(name, root=ROOT):
+    if not isinstance(name, str) or not name or "\x00" in name or "\\" in name or ":" in name:
+        raise ProjectError("Use relative file names with forward slashes.")
+    path = root / name
+    if (Path(name).is_absolute() or path.relative_to(root).as_posix() != name or
+            ".." in path.parts or ".git" in name.casefold().split("/") or path.resolve() != path or path == root):
+        raise ProjectError(f"Use a regular project file without links: {name}")
+    if path.exists() and not path.is_dir():
+        check_regular(path)
+    return path
+
+
 def load_config(root):
     """The project's settings from tools/config.json, or a ProjectError naming the file when it is missing or
     broken."""
-    path = root / CONFIG
+    path = local(CONFIG.as_posix(), root)
     try:
         text = path.read_text(encoding="utf-8")
     except FileNotFoundError:
@@ -55,10 +74,14 @@ def load_config(root):
     config = from_json(text, path, ": fix it or run new_project.py again.")
     if not isinstance(config, dict) or not isinstance(config.get("raw"), str):
         raise ProjectError(f"{path} has no \"raw\" folder: run new_project.py again.")
-    raw = root / config["raw"]
-    if (Path(config["raw"]).is_absolute() or raw.resolve() != raw.absolute()
-            or root.resolve() not in raw.resolve().parents):
-        raise ProjectError(f"{path} must name a raw folder inside this project.")
+    raw = config["raw"].rstrip("/")
+    reserved = {".git", CONFIG.parts[0], *(target.parts[0] for target in HOOKS.values())}
+    if raw.split("/")[0].casefold() in reserved or raw.casefold() == str(DICTIONARY.parent):
+        raise ProjectError(f"Choose a raw folder separate from project settings and derived data in {path}.")
+    folder = local(raw, root)
+    if folder.exists() and not folder.is_dir():
+        raise ProjectError(f"Choose a raw folder in {path}.")
+    config["raw"] = raw
     if (not isinstance(config.get("harnesses", []), list)
             or any(not isinstance(h, str) or h not in HOOKS for h in config.get("harnesses", []))
             or config.get("language", "r") not in ("r", "python", "both")):
@@ -186,16 +209,24 @@ def raw_checks(root, config):
 
 
 def protect(folder):
-    """Makes every file in a folder read-only, so that neither a person nor an agent changes raw data by mistake.
-    New files can still be added. Links are left alone, since changing one changes the file it points to."""
-    for top, _, names in os.walk(folder):
+    """Check all raw files before making any of them read-only. Leave symbolic links alone."""
+    if not folder.exists():
+        return
+
+    def stop(error):
+        raise error
+
+    changes = []
+    for top, _, names in os.walk(folder, onerror=stop):
         for name in names:
             path = Path(top) / name
             if path.is_symlink():
                 continue
-            mode = path.stat().st_mode
+            mode = check_regular(path)
             if mode & WRITABLE:
-                path.chmod(mode & ~WRITABLE)
+                changes.append(path)
+    for path in changes:
+        path.chmod(check_regular(path) & ~WRITABLE)
 
 
 class ProjectError(Exception):

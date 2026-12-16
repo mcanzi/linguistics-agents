@@ -73,6 +73,15 @@ class RawDataTest(HookCase):
         super().setUp()
         self.raw = write(self.root / "data" / "raw" / "speakers.csv", "name,email\n")
 
+    @unittest.skipIf(os.name == "nt", "creating symbolic links can require administrator rights")
+    def test_link_to_raw_data_uses_the_same_permissions(self):
+        alias = self.root / "sample.csv"
+        alias.symlink_to(self.raw)
+        self.assertRefused("codex", tool_call("Read", file_path=str(alias)))
+        self.assertRefused("claude-code", shell("head sample.csv"))
+        configure(self.root, personal_data=False)
+        self.assertRefused("codex", tool_call("Write", path="sample.csv"))
+
     def test_changes_to_raw_data_are_refused(self):
         self.assertIn("never changed", self.assertRefused("claude-code", tool_call("Edit", file_path=str(self.raw))))
         self.assertRefused("claude-code", tool_call("Write", file_path=str(self.root / "data" / "raw" / "x.csv")))
@@ -159,6 +168,10 @@ class CommitTest(HookCase):
     def stage(self, name, text):
         write(self.root / name, text)
         git(self.root, self.env, "add", "-f", name)
+
+    def test_failed_table_inspection_blocks_the_commit(self):
+        self.stage("table.csv", '"unfinished')
+        self.assertIn("header", self.assertRefused("claude-code", shell("git commit -m study")))
 
     def test_a_clean_commit_runs(self):
         self.stage("data/formants.csv", CLEAN)

@@ -15,10 +15,10 @@ import ai_log
 from anonymous import identifying
 from check_project import inspect_files, problems
 from common import (CONFIG, DECISIONS, HOOKS, LOG, ROOT, TOOL_PATHS, ProjectError, entry, git, has_git,
-                    hook_groups, inside, load_config, managed_hook, raw_checks)
+                    hook_groups, inside, load_config, local, managed_hook, raw_checks)
 from dependencies import dependencies
 from evidence import manuscript, registration
-from study import PLAN, checksum, difference, local, read_plan, study_files
+from study import PLAN, checksum, difference, read_plan, study_files
 
 RECORDS = ("LICENSE", LOG.as_posix(), CONFIG.as_posix(), *TOOL_PATHS)
 RESTORE = """
@@ -68,7 +68,7 @@ def doctor(config):
     if not harnesses:
         print("No hooks requested. Log sessions manually.")
     for harness in harnesses:
-        path = ROOT / HOOKS[harness]
+        path = local(HOOKS[harness].as_posix())
         try:
             hooks = json.loads(path.read_text(encoding="utf-8"))["hooks"]
             complete = isinstance(hooks, dict) and all(
@@ -263,9 +263,9 @@ def main(argv):
     parser.add_argument("--output", type=Path, help="create a new local archive after review")
     parser.add_argument("--fingerprint", nargs="+", help="print SHA256 values for project inputs")
     parser.add_argument("--anonymous", action="store_true",
-                        help="with archive: find names, emails and paths that identify the authors")
+                        help="search the archive for names, email addresses and paths that identify the authors")
     parser.add_argument("--hide", action="append", default=[], metavar="TEXT",
-                        help="with --anonymous: another name or word to find, such as a co-author or institution")
+                        help="search for an additional name or word with --anonymous, such as an institution")
     args = parser.parse_args(argv)
     if args.folder and args.command != "preview":
         parser.error("Only preview accepts a study folder.")

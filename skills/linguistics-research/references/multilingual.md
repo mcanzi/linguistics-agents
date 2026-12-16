@@ -13,6 +13,6 @@ punctuation and mixed writing directions. Report distinct strings that merge aft
 Preserve boundaries when joining morphological glosses or aligning translations.
 
 Keep offsets tied to the exact text version and unit used to compute them. When a transformation changes length,
-save a mapping to source spans. For transliteration, document the convention and check a round trip on examples
-where reversal is intended. Have a speaker review ambiguous cases and inspect the rendered manuscript for missing
+save a mapping to source spans. Document the transliteration convention. If it is reversible, test whether converting
+examples back restores the original text. Have a speaker review ambiguous cases and inspect the rendered manuscript for missing
 glyphs and direction changes.

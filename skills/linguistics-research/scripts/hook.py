@@ -17,12 +17,13 @@ import json
 import os
 import re
 import shlex
+import subprocess
 import sys
 from pathlib import Path
 
 import ai_log
 import check_project
-from common import CONFIG, DECISIONS, LOG, ROOT, entry, field, git, git_root, inside, load_config, protect
+from common import CONFIG, DECISIONS, LOG, ROOT, ProjectError, entry, field, git, git_root, inside, load_config, protect
 
 SHELL = {"Bash", "bash", "shell", "exec_command"}
 READING = {"Read", "read", "Grep", "Glob", "grep", "glob"}
@@ -130,10 +131,14 @@ def shell_command(given):
     return given if isinstance(given, str) else ""
 
 
+def protected_path(path, folder):
+    return inside(path, folder) or inside(path.resolve(), folder)
+
+
 def mentions(word, cwd, folder, named):
     """Whether a word of a command names a folder of the project, such as the raw data, or something in it."""
     value = word.split("=", 1)[1] if word.startswith("-") and "=" in word else word
-    return named in value or inside(Path(cwd) / os.path.expanduser(value), folder)
+    return named in value or protected_path(Path(cwd) / os.path.expanduser(value), folder)
 
 
 def targets(simple, name, args, sub):
@@ -211,8 +216,8 @@ def refused(event, config):
         return shell_refusal(command, cwd, raw, named, personal)
     paths = tool_paths(given, cwd)
     if tool in WRITING:
-        return protected_change(lambda folder, _: any(inside(p, folder) for p in paths), raw, named)
-    if tool in READING and personal and any(inside(p, raw) for p in paths):
+        return protected_change(lambda folder, _: any(protected_path(p, folder) for p in paths), raw, named)
+    if tool in READING and personal and any(protected_path(p, raw) for p in paths):
         return PERSONAL.format(named)
     return ""
 
@@ -236,9 +241,7 @@ def start(harness, event, config):
     session = field(event, "session_id")
     ai_log.record(ROOT, session, models=[field(event, "model")], tool=ai_log.TOOLS[harness],
                   skill_version=config.get("skill_version", ""))
-    raw = ROOT / config["raw"]
-    if raw.is_dir():
-        protect(raw)
+    protect(ROOT / config["raw"])
     print(context(config, session))
 
 
@@ -271,7 +274,10 @@ def main(argv):
     if name == "SessionStart":
         start(argv[0], event, config)
     elif name == "PreToolUse":
-        reason = refused(event, config)
+        try:
+            reason = refused(event, config)
+        except (ProjectError, OSError, UnicodeError, subprocess.CalledProcessError, RuntimeError) as error:
+            reason = f"Project check failed. Review before retrying. {error}"
         if reason:
             print(reason, file=sys.stderr)
             return 2

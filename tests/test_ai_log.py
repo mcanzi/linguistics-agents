@@ -16,6 +16,13 @@ class AiLogTest(unittest.TestCase):
     def table(self):
         return (self.root / "ai_usage.csv").read_text(encoding="utf-8")
 
+    def test_read_only_log_stays_unchanged(self):
+        path = self.root / "ai_usage.csv"
+        path.chmod(0o400)
+        done = self.log("add", "--tool", "chat", "--model", "model", "--purpose", "review")
+        self.assertIn("read-only", done.stderr)
+        self.assertEqual(self.table(), HEADER)
+
     def test_purpose_goes_to_the_named_or_the_latest_session(self):
         write(self.root / "ai_usage.csv", HEADER + "2026-12-14,Codex,0.177.4,gpt-6.3,0.1.0,a,\n"
               "2026-12-15,Claude.ai,,Claude Opus 5.5,0.1.0,,plots\n")

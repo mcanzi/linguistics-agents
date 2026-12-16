@@ -28,8 +28,7 @@ versions side by side.
 
 ## Python packages with uv
 
-A project made by `new_project.py` already has its folders, so write a `pyproject.toml` by hand and let uv add the
-packages.
+If an existing project lacks package metadata, create `pyproject.toml` and use uv to add the packages.
 
 ```toml
 [project]
@@ -41,7 +40,6 @@ dependencies = []
 
 ```sh
 uv add pandas praat-parselmouth
-uv run python src/measure_formants.py
 ```
 
 On another computer, run `uv sync --locked` to install the recorded versions. Commit `pyproject.toml` and `uv.lock`,
@@ -100,15 +98,17 @@ packages. The rendered output then shows what ran.
 
 ## Checking a project
 
-Before submission or handover, follow [replication.md](replication.md). Review the inputs, steps and expected
-results in `study.json` and run `python3 tools/workflow.py reproduce`. Report mismatches and unverified results.
+Before submission or handover, follow [replication.md](replication.md). Report mismatches and unverified results.
+
+### With project tools
+
+Review the inputs, steps and expected results in `study.json` and run `python3 tools/workflow.py reproduce`.
 
 ## Archiving
 
-Keep the code and the derived data in a repository that gives a DOI. Neither of the two routes needs GitHub.
+Archive the code and derived data in a repository that assigns a DOI. Both options work without GitHub.
 
-The first route uploads the project archive. Create it with `python3 tools/workflow.py archive --output study.zip`,
-review it as [replication.md](replication.md#archive-and-review) says, and upload it at <https://zenodo.org> under
+The first route uploads the project archive. Create a copy, review it as [replication.md](replication.md#archive-and-review) says, and upload it at <https://zenodo.org> under
 New upload, at the OSF or at a linguistics repository from [data.md](data.md). Zenodo accounts use ORCID, GitHub
 or an email address. A record holds up to 100 files and 50 GB, and its DOI is registered when it is published.
 
@@ -121,7 +121,7 @@ and gives it a DOI. For a GitHub repository, follow these steps.
 
 Recordings and documentation data go to the archives in [data.md](data.md) and [fieldwork.md](fieldwork.md).
 
-At submission, copy `assets/CITATION.cff` into the project root and fill it in. GitHub shows it on the repository
+At submission, write a `CITATION.cff` in the project root. GitHub shows it on the repository
 page and Zenodo uses it for the archived release. The DOI goes under `identifiers`. Leave out `repository-code`
 when the code is not online. Code is often licensed under MIT
 and data under CC BY 4.0, but the consent forms, the data's sources and the researcher's institution decide.
