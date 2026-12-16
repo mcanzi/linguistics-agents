@@ -10,6 +10,13 @@ Analysis code produces derived data such as cleaned tables, measurements and cou
 are committed when they hold no personal data, and are described in `data/data-dict.yaml`. Each derived table has
 one row per observation and one column per variable, with the column names of [project.md](project.md).
 
+### With project tools
+
+Ask the researcher before moving an export. On systems with `mv -n`, run a separate command such as
+`mv -n export.csv data/raw/` for each file the researcher names. The hook checks that the name is unused.
+The `-n` option prevents overwriting a file even if it appears after the check. If the name is taken,
+leave both files in place and tell the researcher.
+
 ## Formats
 
 | Data | Format |

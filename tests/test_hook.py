@@ -111,6 +111,27 @@ class RawDataTest(HookCase):
                         "cd data && rm raw/speakers.csv"):
             self.assertRefused("claude-code", shell(command))
 
+    def test_import_only_new_files(self):
+        write(self.root / "export.csv", "id\n")
+        write(self.root / "speakers.csv", "id\n")
+        for personal in (True, False):
+            configure(self.root, personal_data=personal)
+            for destination in ("data/raw/", "data/raw/new.csv"):
+                self.assertRefused("codex", shell(f"mv -n export.csv {destination}"), False)
+            for command in ("mv export.csv data/raw/", "mv -n speakers.csv data/raw/",
+                            "mv -n export.csv data/raw/speakers.csv", "mv -n tools/config.json data/raw/",
+                            "mv -n data/raw/speakers.csv data/raw/new.csv", "mv -n *.csv data/raw/"):
+                self.assertRefused("codex", shell(command))
+
+    def test_fingerprint_only_with_project_workflow(self):
+        command = "python3 tools/workflow.py check --fingerprint data/raw/speakers.csv"
+        for suffix in ("", " 2>&1 | tail -5"):
+            self.assertRefused("claude-code", shell(command + suffix), False)
+        for unsafe in (command.replace("tools/", ""), command.replace("check", "archive"),
+                       command + " > data/raw/new.csv", command + " && cat data/raw/speakers.csv",
+                       command.replace("speakers.csv", "*.csv")):
+            self.assertRefused("claude-code", shell(unsafe))
+
     def test_native_paths_in_shell_commands(self):
         relative = self.raw.relative_to(self.root)
         self.assertRefused("claude-code", shell(f"cat {relative}"))
@@ -168,6 +189,23 @@ class CommitTest(HookCase):
     def stage(self, name, text):
         write(self.root / name, text)
         git(self.root, self.env, "add", "-f", name)
+
+    def test_literal_messages_still_check_the_index(self):
+        messages = ('git commit -q -m "Import" -m "Keep data/raw/ private" -m "n < 10"',
+                    'git commit --message="Document data/raw/"',
+                    "git commit -q -F - <<'EOF'\nKeep the researcher's data/raw/ private\nEOF\n")
+        for command in messages:
+            self.assertEqual(self.commit(command).returncode, 0, command)
+        combined = "git add README.md && git status --short && " + messages[-1]
+        self.assertIn("separate command", self.commit(combined).stderr)
+        for command in ('git commit -m "$(cat data/raw/x)"', 'git commit -m ok -- data/raw/x',
+                        'git commit -m data/raw/*', 'git commit -m "data/raw/" --amend',
+                        'git commit -F data/raw/x', messages[-1] + "cat data/raw/x",
+                        "git commit -F - <<EOF\n$(cat data/raw/x)\nEOF"):
+            self.assertEqual(self.commit(command).returncode, 2, command)
+        self.stage("data/raw/x", "id\n")
+        for command in messages:
+            self.assertIn("is raw data", self.assertRefused("claude-code", shell(command)))
 
     def test_failed_table_inspection_blocks_the_commit(self):
         self.stage("table.csv", '"unfinished')

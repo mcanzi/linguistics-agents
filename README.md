@@ -96,6 +96,9 @@ numeric tolerances, access restrictions, archive contents and independent review
 ## Privacy and tool support
 
 Active hooks flag common attempts to read personal raw files, alter raw data or commit sensitive columns.
+With the researcher's agreement, use `mv -n export.csv data/raw/` to import one new file on systems
+that support `-n`. Run `python3 tools/workflow.py check --fingerprint data/raw/export.csv` from the
+project root to get its checksum without printing its contents.
 The checks inspect file names, commands and CSV and TSV headers. Recognised binary tables such as Excel
 and Parquet files require [researcher review](skills/linguistics-research/references/privacy.md).
 These checks cannot establish anonymity or prevent every disclosure. Keep identifiers outside the project.

@@ -1,5 +1,9 @@
 # linguistics-agents 0.4.0
 
+* Hooks allow a new raw file to be imported with `mv -n` and checksums to be calculated with
+  `workflow.py check --fingerprint`. Literal commit messages can mention raw paths and quoted
+  Git heredocs can contain apostrophes.
+
 * Added a guidance edition for researchers who want the methods guides without installing project tools.
 * Setup now stops before adopting unrelated tools or changing the permissions of hard linked raw files.
   The session log uses an atomic replacement and respects read only files. Hooks check paths through

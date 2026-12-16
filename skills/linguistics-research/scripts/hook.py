@@ -23,7 +23,8 @@ from pathlib import Path
 
 import ai_log
 import check_project
-from common import CONFIG, DECISIONS, LOG, ROOT, ProjectError, entry, field, git, git_root, inside, load_config, protect
+from common import (CONFIG, DECISIONS, LOG, ROOT, ProjectError, check_regular, entry, field, git, git_root,
+                    inside, load_config, protect)
 
 SHELL = {"Bash", "bash", "shell", "exec_command"}
 READING = {"Read", "read", "Grep", "Glob", "grep", "glob"}
@@ -51,9 +52,21 @@ TOOLS_UNCHANGED = ("tools/ holds the checks and settings of the project, and the
                    "new_project.py --update refreshes the scripts.")
 
 
+def commit_input(command):
+    """Skip only a quoted document sent directly to git commit, up to its first terminator."""
+    header, _, body = command.partition("\n")
+    match = re.fullmatch(r"""\s*((?:[\w./ *-]+&&\s*)*git\s+commit(?:\s+-q)?\s+-F\s+-)"""
+                         r"""\s*<<\s*(['"])(\w+)\2\s*""", header)
+    if match:
+        end = re.search(rf"^{match[3]}$", body, re.M)
+        if end:
+            return match[1] + body[end.end():]
+    return command
+
+
 def words(command):
     """Split simple commands, keeping Windows path separators and rejecting incomplete quotes."""
-    lexer = shlex.shlex(command, posix=True, punctuation_chars="();<>|&\n")
+    lexer = shlex.shlex(commit_input(command), posix=True, punctuation_chars="();<>|&\n")
     if os.name == "nt":
         lexer.escape = ""
     lexer.whitespace = " \t\r"
@@ -158,10 +171,43 @@ def protected_change(matches, raw, named):
     return ""
 
 
+def literal_messages(args):
+    """Accept only message options and flags that cannot consume another argument."""
+    values = iter(args)
+    for arg in values:
+        if arg in ("-m", "--message"):
+            if next(values, None) is None:
+                return False
+        elif arg not in ("-q", "--quiet", "-a", "--all") and not arg.startswith(("-m", "--message=")):
+            return False
+    return True
+
+
+def raw_operation(simple, here, raw):
+    """Allow explicit checksum inputs and a single import with overwrite protection."""
+    if simple[0] in ("python", "python3") and simple[1:4] == ["tools/workflow.py", "check", "--fingerprint"]:
+        inputs = simple[4:]
+        if inputs[-3:] == ["2", ">&", "1"]:
+            inputs = inputs[:-3]
+        return (here.resolve() == ROOT and bool(inputs) and
+                all(re.fullmatch(r"[\w./ -]+", path) and not path.startswith("-") and
+                    inside((here / path).resolve(), raw) for path in inputs))
+    if len(simple) != 4 or simple[:2] != ["mv", "-n"] or simple[2].startswith("-"):
+        return False
+    source, target = (here / os.path.expanduser(arg) for arg in simple[2:])
+    if target.is_dir():
+        target /= source.name
+    if not inside(target.parent.resolve(), raw) or protected_path(source, raw) or protected_path(source, TOOLS):
+        return False
+    check_regular(source)
+    return not os.path.lexists(target)
+
+
 def shell_refusal(command, cwd, raw, named, personal):
     """Why a shell command may not run because of the raw data or tools/, or an empty string. A `cd` moves the
     folder that later paths in the line are read from."""
     here = Path(cwd)
+    literal = not re.search(r"[`$*?\[{}#]", command)
     try:
         commands = [(simple, *program(simple)) for simple in words(command)]
     except ValueError as error:
@@ -172,7 +218,11 @@ def shell_refusal(command, cwd, raw, named, personal):
             reason = discarding(sub, rest)
             if reason:
                 return DISCARDS.format(reason)
-        if personal and any(mentions(w, here, raw, named) for w in simple):
+        if index == 0 and literal and raw_operation(simple, here, raw):
+            continue
+        message = (literal and simple[:2] == ["git", "commit"] and literal_messages(rest)
+                   and not any(word in ("<", ">", ">>", "<<", "<>") for word in rest))
+        if personal and not message and any(mentions(w, here, raw, named) for w in simple):
             return PERSONAL.format(named)
         changed = targets(simple, name, args, sub)
         if changed:
