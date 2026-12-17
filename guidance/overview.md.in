@@ -1,4 +1,4 @@
-# linguistics-research <img src=".claude-plugin/icon.jpg" align="right" height="139" alt="linguistics-research logo, three sifakas reading books on branches in a forest" />
+# linguistics-research
 
 Use this skill to plan a linguistics study, evaluate an analysis or review a manuscript.
 This edition includes research guides without scripts. You can use them without giving an agent access

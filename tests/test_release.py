@@ -35,6 +35,7 @@ class ReleaseTest(unittest.TestCase):
         for path in target.rglob("*.md"):
             content = path.read_text(encoding="utf-8")
             self.assertNotRegex(content, r"tools/|assets/|scripts/|\.py\b|study\.json|\{\{")
+            self.assertNotRegex(content, r"(?i)icon\.|\.(png|jpe?g|gif|webp|svg|tiff?|bmp|ico|woff2?|ttf|otf)\b")
             for link in local_links(path, content):
                 self.assertTrue(link.is_file() and target in link.resolve().parents, link)
         self.assertNotEqual(run(command, env).returncode, 0)

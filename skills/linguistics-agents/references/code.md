@@ -42,8 +42,7 @@ Before writing a helper, search the project for one that does the same job.
 ## Figures
 
 Generate figures at the journal's requested width. Specify size and resolution, for example with
-`ggsave("figures/vowel_space.png", width = 180, height = 120, units = "mm", dpi = 300)`. Axis labels give the
-measure and its unit.
+`width = 180, height = 120, units = "mm", dpi = 300` in `ggsave()`. Axis labels give the measure and its unit.
 
 ## Sources
 
