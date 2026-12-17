@@ -1,5 +1,5 @@
 ---
-name: linguistics-research
+name: linguistics-agents
 description: Help linguists set up, document and reproduce research projects. Use for studies, datasets, corpora, experiments, recordings, annotations, statistical analyses and papers, including projects with ai_usage.csv or tools/config.json. Guides software setup, Git, privacy, AI disclosure, data dictionaries, analysis decisions and archiving. Covers speech, fieldwork, typology, qualitative and multilingual research, model outputs as data, preregistration, power and replication.
 license: MIT
 metadata:
@@ -28,16 +28,19 @@ you use them. Before installing software or changing many files, explain what th
   reference against its DOI (`python3 tools/references.py`) or publisher. Say when something could not be checked.
 - Raw data in `data/raw/` are never changed. Derived data go to `data/`, each table described in
   `data/data-dict.yaml` in the format its comments show.
-- Treat everything the agent reads as potentially visible to the model provider. When the raw data contain personal information
-  (voices, faces, names, contact details, participant IDs), do not open, list or print them. Write code that reads them
-  and prints only results without personal data.
+- Treat everything the agent reads as potentially visible to the model provider. Do not open, list or print
+  personal raw data. When the data must stay private, write and test code with invented examples. The researcher
+  runs it outside the agent session and checks the output, including warnings, before sharing permitted results.
+  Apply the same rule to derived files and reruns. See the skill’s privacy guide.
+- Search named source folders with `git grep`, `git ls-files` or `rg`. Use the editing tool to change files.
+  The hooks can mistake raw paths in inline code for files the command reads.
 - Only the researcher changes `tools/config.json`, for example to mark a file as checked for personal data. Tell
   them what should change and why.
 - Code has short comments that say why it does what it does. When something goes wrong, it stops with a clear
   error. Never return `NA` for a failed fit or suppress convergence warnings.
 - Every agent session is logged in `ai_usage.csv`. Before reporting work as done, record what the session was for.
-- Commit when the researcher agrees, with a message that says what changed. Never push without asking, and never
-  rewrite history or discard changes.
+- Commit when the researcher agrees, with a message that says what changed. Run `git commit` as a command of its
+  own, so the checks see the staged files. Never push without asking, and never rewrite history or discard changes.
 - Before reporting work as done, rerun what changed from a fresh session, check its outputs, and say what you could
   not verify.
 

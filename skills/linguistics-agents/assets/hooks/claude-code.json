@@ -18,6 +18,7 @@
           {
             "type": "command",
             "command": "python3 \"$CLAUDE_PROJECT_DIR/tools/hook.py\" claude-code",
+            "onFailure": "block",
             "timeout": 60
           }
         ]

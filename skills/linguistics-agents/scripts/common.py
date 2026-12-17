@@ -70,7 +70,7 @@ def load_config(root):
     try:
         text = path.read_text(encoding="utf-8")
     except FileNotFoundError:
-        raise ProjectError(f"{path} is missing: run new_project.py of the linguistics-research skill again.")
+        raise ProjectError(f"{path} is missing: run new_project.py of the linguistics-agents skill again.")
     config = from_json(text, path, ": fix it or run new_project.py again.")
     if not isinstance(config, dict) or not isinstance(config.get("raw"), str):
         raise ProjectError(f"{path} has no \"raw\" folder: run new_project.py again.")
@@ -140,7 +140,7 @@ def git(folder, *args):
     """The output of a git command run in a folder. A failing command raises subprocess.CalledProcessError, and a
     computer without git a ProjectError."""
     if shutil.which("git") is None:
-        raise ProjectError("git is not installed: install it as setup.md of the linguistics-research skill says.")
+        raise ProjectError("git is not installed: install it as setup.md of the linguistics-agents skill says.")
     done = subprocess.run(["git", *args], cwd=folder, capture_output=True, text=True, encoding="utf-8",
                           errors="replace", check=True, env=dict(os.environ, LC_ALL="C"))
     return done.stdout

@@ -24,7 +24,8 @@ class ReleaseTest(unittest.TestCase):
         self.assertEqual(files[logo.as_posix()], icon.read_bytes())
         self.assertEqual(plugin["privacyPolicyUrl"], plugin["repository"] + "#privacy-policy")
         self.assertIn(b"## Privacy policy", files["README.md"])
-        skill = target / "skills" / SKILL.name
+        self.assertEqual(plugin["name"], "linguistics-research")
+        skill = target / "skills" / plugin["name"]
         index = skill / "SKILL.md"
         guides = {skill / "references" / p.name for p in (SKILL / "references").glob("*.md")}
         self.assertEqual(set(local_links(index, index.read_text(encoding="utf-8"))), guides)

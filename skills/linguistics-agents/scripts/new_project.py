@@ -25,7 +25,7 @@ ASSETS = SKILL / "assets"
 EXAMPLES = ASSETS / "examples"
 SCRIPTS = SKILL / "scripts"
 NEXT_SESSION = {
-    "claude-code": "Claude Code loads the hooks in its next session.",
+    "claude-code": "Start a new Claude Code session and check the project hooks with /hooks.",
     "codex": "Codex runs the hooks once they are trusted: open /hooks (Settings > Hooks in the app) and trust them.",
     "posit-assistant": "Posit Assistant runs project hooks only in a trusted workspace: trust the folder when asked.",
 }
@@ -92,7 +92,7 @@ def merged_hooks(path, harness):
 def tool_copy(name, version):
     """A script for tools/, opened by a line that says where it comes from."""
     source = (SCRIPTS / name).read_text(encoding="utf-8")
-    return f"# From linguistics-agents {version}: skills/linguistics-research/scripts/{name}\n{source}"
+    return f"# From linguistics-agents {version}: skills/linguistics-agents/scripts/{name}\n{source}"
 
 
 def setup(root, title, harnesses, language, personal, update, example_inputs, manuscript):

@@ -12,8 +12,8 @@ one row per observation and one column per variable, with the column names of [p
 
 ### With project tools
 
-Ask the researcher before moving an export. On systems with `mv -n`, run a separate command such as
-`mv -n export.csv data/raw/` for each file the researcher names. The hook checks that the name is unused.
+Ask the researcher before moving an export. On systems with `mv -n`, run `mv -n export.csv data/raw/` for each
+file the researcher names. The hook checks that the name is unused.
 The `-n` option prevents overwriting a file even if it appears after the check. If the name is taken,
 leave both files in place and tell the researcher.
 

@@ -1,7 +1,7 @@
 # {{title}}
 
 Instructions for coding agents in this project, and for the people who work with them. Agents that read Agent
-Skills also use the linguistics-research skill (version {{version}} set this project up).
+Skills also use the linguistics-agents skill (version {{version}} set this project up).
 
 ## Project
 

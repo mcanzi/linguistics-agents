@@ -7,7 +7,7 @@
   "description": "Agent Skills for reproducible and transparent research in linguistics.",
   "plugins": [
     {
-      "name": "linguistics-research",
+      "name": "linguistics-agents",
       "source": "./",
       "description": "Sets up coding agents and research projects for reproducible, transparent research in linguistics."
     }

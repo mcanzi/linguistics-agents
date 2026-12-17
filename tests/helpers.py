@@ -9,7 +9,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-SKILL = Path(__file__).resolve().parents[1] / "skills" / "linguistics-research"
+SKILL = Path(__file__).resolve().parents[1] / "skills" / "linguistics-agents"
 NEW_PROJECT = SKILL / "scripts" / "new_project.py"
 
 

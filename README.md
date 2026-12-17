@@ -11,7 +11,7 @@ an agent or an AI account.
 | [linguistics-research](https://github.com/mcanzi/linguistics-research) | Research guides for planning studies, making analytic decisions and reviewing results. You keep the records and run the checks yourself. |
 | [linguistics-agents](https://github.com/mcanzi/linguistics-agents) | The same guidance plus project setup, optional hooks, session logs, reproducible examples and scripts to check and archive a study. |
 
-Choose one edition. Both use the skill name `linguistics-research`.
+Choose one edition. The skills are named after their repositories.
 
 ## Example studies
 
@@ -20,13 +20,13 @@ the paper and show me what changes if a count is wrong.”
 
 | Example | Research question | Software for the reference run |
 |---|---|---|
-| [agreement](skills/linguistics-research/assets/examples/agreement/README.md) | How often does a rule agree with two simulated pitch accent annotators? | Python and uv |
-| [experiment](skills/linguistics-research/assets/examples/experiment/README.md) | Does the relationship between frequency and reaction time change when we exclude training trials? | R 4.6.2, renv, lme4 and Quarto 1.10.19 |
-| [vowels](skills/linguistics-research/assets/examples/vowels/README.md) | How does vowel duration vary with final consonant voicing? | R 4.6.2, renv, Quarto 1.10.19 and Praat 6.4.67 |
+| [agreement](skills/linguistics-agents/assets/examples/agreement/README.md) | How often does a rule agree with two simulated pitch accent annotators? | Python and uv |
+| [experiment](skills/linguistics-agents/assets/examples/experiment/README.md) | Does the relationship between frequency and reaction time change when we exclude training trials? | R 4.6.2, renv, lme4 and Quarto 1.10.19 |
+| [vowels](skills/linguistics-agents/assets/examples/vowels/README.md) | How does vowel duration vary with final consonant voicing? | R 4.6.2, renv, Quarto 1.10.19 and Praat 6.4.67 |
 
 All three studies include CSV exports from [simling](https://github.com/mcanzi/simling) 0.2.0, a dictionary,
 analytic decisions, code, expected tables, a figure and a short manuscript. You do not need to install simling.
-Each example uses the [project layout](skills/linguistics-research/references/project.md). Git ignores the
+Each example uses the [project layout](skills/linguistics-agents/references/project.md). Git ignores the
 original CSV in `data/raw/`. The example archive includes it so others can reproduce the study.
 
 If your R version differs from the reference version, the workflow warns you and continues with the
@@ -36,7 +36,7 @@ never installs or switches R.
 From the repository root, choose a new folder outside any Git repository.
 
 ```sh
-python3 skills/linguistics-research/scripts/new_project.py ../accent-study --example agreement
+python3 skills/linguistics-agents/scripts/new_project.py ../accent-study --example agreement
 cd ../accent-study
 python3 tools/workflow.py preview
 python3 tools/workflow.py doctor
@@ -59,7 +59,7 @@ For a study someone sent you, start from a trusted copy of this repository. Repl
 folder containing their `study.json` and `tools/config.json`.
 
 ```sh
-python3 skills/linguistics-research/scripts/workflow.py preview ../study
+python3 skills/linguistics-agents/scripts/workflow.py preview ../study
 ```
 
 The preview shows the files, package setup, command arguments in order and expected results. It works even
@@ -77,11 +77,11 @@ The temporary folder keeps copies separate but cannot restrict what the code doe
 
 ### Checking hypotheses and reported values
 
-For a [registered study](skills/linguistics-research/references/preregistration.md), list the original hypothesis IDs
+For a [registered study](skills/linguistics-agents/references/preregistration.md), list the original hypothesis IDs
 in `study.json` and include `preregistration.csv` in its source files. The check reports missing hypotheses,
 unknown result IDs and departures without a dated entry in `decisions.md`.
 
-To check [reported values](skills/linguistics-research/references/writing.md#numbers-and-results), link passages
+To check [reported values](skills/linguistics-agents/references/writing.md#numbers-and-results), link passages
 of a rendered Markdown or text manuscript to CSV rows. The experiment example links the sample size, model
 estimates and sensitivity analysis. Try swapping the two percentages in a copy of `paper/paper.md` and run
 `python3 tools/workflow.py check`. It should flag both passages. The workflow checks only linked passages.
@@ -90,7 +90,7 @@ Review the links and the interpretation yourself.
 `python3 tools/references.py` compares the title and year of each reference in `paper/*.bib` with its DOI
 record at doi.org. Only the DOIs leave the computer.
 
-See [Reproduction and replication](skills/linguistics-research/references/replication.md) for the study plan,
+See [Reproduction and replication](skills/linguistics-agents/references/replication.md) for the study plan,
 numeric tolerances, access restrictions, archive contents and independent review.
 
 ## Privacy and tool support
@@ -100,9 +100,11 @@ With the researcher's agreement, use `mv -n export.csv data/raw/` to import one 
 that support `-n`. Run `python3 tools/workflow.py check --fingerprint data/raw/export.csv` from the
 project root to get its checksum without printing its contents.
 The checks inspect file names, commands and CSV and TSV headers. Recognised binary tables such as Excel
-and Parquet files require [researcher review](skills/linguistics-research/references/privacy.md).
+and Parquet files require [researcher review](skills/linguistics-agents/references/privacy.md).
 These checks cannot establish anonymity or prevent every disclosure. Keep identifiers outside the project.
-Before using an agent with confidential material, review what the model can see, including script output.
+When the agent must have no access to the records, give it invented examples in an environment without the
+real files. Review the code and run it yourself outside the agent session. Check any output you plan to share,
+including errors and warnings. A hook can block a direct read and still allow a script that prints the same rows.
 
 ## Running the tools safely
 
@@ -115,7 +117,7 @@ Only enable hooks in a project you trust. They run with your permissions and can
 from local transcripts and write the project log. Inspect changes to scripts and settings before
 running an updated copy. The DOI check contacts an external service. Package restoration can download
 and run code. Reproduction executes the commands in the study plan. For an unfamiliar study follow
-the [review steps](skills/linguistics-research/references/replication.md#run-and-compare) first.
+the [review steps](skills/linguistics-agents/references/replication.md#run-and-compare) first.
 
 Outside the raw data folder, the workflow checks every file in the study plan, even if Git ignores it.
 Review the archive list before sharing. Adding a file to `.gitignore` does not exclude it from the archive.
@@ -127,7 +129,7 @@ file access cannot run the local checks.
 
 ## Requirements
 
-The project scripts use Git and the Python standard library (3.9 or later). [Git](skills/linguistics-research/references/git.md)
+The project scripts use Git and the Python standard library (3.9 or later). [Git](skills/linguistics-agents/references/git.md)
 runs locally. To reproduce an R study, install R and renv. For a
 Python study, install uv. The data-dict command line tool (`uv tool install data-dict-yaml`) is optional.
 
@@ -139,12 +141,12 @@ You can install the skill without a GitHub account.
 
 ```sh
 claude plugin marketplace add mcanzi/linguistics-agents
-claude plugin install linguistics-research@linguistics-agents
+claude plugin install linguistics-agents@linguistics-agents
 ```
 
 ### Copying the skill folder
 
-Copy the skill folder from a clone of the repository or extract it from the latest release of `linguistics-research.zip`.
+Copy the skill folder from a clone of the repository or extract it from the latest release of `linguistics-agents.zip`.
 
 | Tool or scope | Destination |
 |---|---|
@@ -158,12 +160,12 @@ Codex and Posit Assistant share one copy. To install it from a clone, run these 
 ```sh
 git clone https://github.com/mcanzi/linguistics-agents.git
 mkdir -p ~/.agents/skills
-cp -R linguistics-agents/skills/linguistics-research ~/.agents/skills/
+cp -R linguistics-agents/skills/linguistics-agents ~/.agents/skills/
 ```
 
 ### Claude.ai
 
-1. Download `linguistics-research.zip` from the latest release.
+1. Download `linguistics-agents.zip` from the latest release.
 2. Turn on code execution under Settings > Capabilities.
 3. Upload the zip under Plugins > Add > Upload plugin, or under Customize > Skills in the older layout.
 
@@ -179,7 +181,7 @@ cp -R linguistics-agents/skills/linguistics-research ~/.agents/skills/
 | `tools/` | Scripts and settings. The researcher reviews privacy exceptions. |
 
 When model responses become data, use the separate [research instrument
-workflow](skills/linguistics-research/references/llms.md). The [skill](skills/linguistics-research/SKILL.md) links to
+workflow](skills/linguistics-agents/references/llms.md). The [skill](skills/linguistics-agents/SKILL.md) links to
 the methods guides and templates.
 
 ## Using the skill
@@ -193,7 +195,7 @@ Try one of these requests.
 - "Write the statement on AI use for the paper."
 
 The skill asks for the title, analysis language, tools in use and whether the raw data include personal information.
-Quarto is the recommended [manuscript format](skills/linguistics-research/references/writing.md#manuscript-format)
+Quarto is the recommended [manuscript format](skills/linguistics-agents/references/writing.md#manuscript-format)
 and the default for new projects. Inline code updates results when you render the paper, and one source can
 produce Word, PDF or Markdown. To choose another format, pass `--manuscript word`, `--manuscript latex` or
 `--manuscript markdown` at setup. If you write directly in Word, check the numbers manually.

@@ -12,7 +12,7 @@ the Agent Skills specification, and the body of `SKILL.md` stays under 500 lines
 
 ## Building the guidance edition
 
-Edit the shared guides in `skills/linguistics-research/references/`. In each section, put instructions that
+Edit the shared guides in `skills/linguistics-agents/references/`. In each section, put instructions that
 require the full edition under `### With project tools` at the end. The build omits everything from that
 heading to the next level two heading. The skill uses the task table from `SKILL.md` and the edition
 comparison from this repository's README. Edit the guidance introduction and README in `guidance/`.

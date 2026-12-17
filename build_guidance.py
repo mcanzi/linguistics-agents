@@ -17,14 +17,15 @@ def build(destination, icon):
     manifest = Path(".claude-plugin/plugin.json")
     original = json.loads((ROOT / manifest).read_text(encoding="utf-8"))
     plugin = {key: original[key] for key in ("icon", "name", "version", "license", "author", "keywords")}
-    name = plugin["name"]
+    plugin["name"] = name = "linguistics-research"
+    full = ROOT / "skills" / original["name"]
     skill = Path("skills") / name
     repository = f"https://github.com/mcanzi/{name}"
     description = ("Guide linguists through study design, annotation, phonetics, statistics, reproducibility "
                    "and manuscript review. Use for research questions, data handling and analytic decisions.")
     plugin.update(repository=repository, homepage=repository, description=description,
                   privacyPolicyUrl=f"{repository}#privacy-policy")
-    guides = section(ROOT / skill / "SKILL.md", "Daily work")
+    guides = section(full / "SKILL.md", "Daily work")
     instructions = (ROOT / "guidance/instructions.md.in").read_text(encoding="utf-8")
     overview = (ROOT / "guidance/overview.md.in").read_text(encoding="utf-8")
     files = {
@@ -41,10 +42,10 @@ metadata:
 
 """ + instructions.replace("{{guides}}", guides),
     }
-    for source in (ROOT / skill / "references").glob("*.md"):
+    for source in (full / "references").glob("*.md"):
         text = source.read_text(encoding="utf-8")
         shared = sub(r"^### With project tools\n.*?(?=^## |\Z)", "", text, flags=MULTILINE | DOTALL)
-        files[source.relative_to(ROOT)] = shared.rstrip() + "\n"
+        files[skill / "references" / source.name] = shared.rstrip() + "\n"
     if icon.suffix.lower() != Path(plugin["icon"]).suffix:
         raise ValueError(f"{icon} must be a {Path(plugin['icon']).suffix} file like {plugin['icon']}")
     if not icon.is_file():

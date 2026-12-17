@@ -1,8 +1,28 @@
 # linguistics-agents 0.4.0
 
+* The plugin and skill are now called `linguistics-agents`, so they differ from the guidance edition
+  `linguistics-research`. Install with `claude plugin install linguistics-agents@linguistics-agents`.
 * Hooks allow a new raw file to be imported with `mv -n` and checksums to be calculated with
-  `workflow.py check --fingerprint`. Literal commit messages can mention raw paths and quoted
-  Git heredocs can contain apostrophes.
+  `workflow.py check --fingerprint`, also beside other commands. A refused import or checksum names the
+  command the hook allows, and a refusal says when the command runs outside the project. Literal commit
+  messages and session purposes can mention raw paths. Quoted heredocs, also several in one command, can
+  contain apostrophes and are checked as text, except commit messages.
+* Commands that name the raw data without reading them pass the hooks: text written with `echo`, `printf`
+  or a quoted heredoc to `cat`, folders made with `mkdir`, files made read-only with `chmod`, `git check-ignore`,
+  simple `grep` patterns, file existence tests and exclusions for `grep` and `rsync`. The hook checks the
+  program and argument positions. Pipes and redirections can change which arguments qualify.
+* The hook blocks malformed shell calls and missing or broken project settings before tool use. The Claude
+  Code settings also request blocking if that hook fails. The privacy guide describes how to work with
+  invented examples and review output outside the agent session.
+* Hooks refuse recursive searches and listings (`grep -r`, `ls -R`, `find`, `tree`, `rg --no-ignore`)
+  from a folder that holds personal raw data, and they expand wildcards and braces before checking a path.
+* The rules ask agents to run `git commit` as a command of its own, to search with `git grep`, `git ls-files`
+  or `rg`, and to change files with the editing tool, so that the hooks need not stop them.
+* Shell checks read `#` as text, so neither a comment nor a `#` inside a word hides the rest of the line,
+  and shell keywords such as `then`, `do` and `{` no longer hide the program that follows them. An import
+  or checksum needs plain words in its own command only.
+* Tool calls log a session whose hooks started during it, such as the session that ran setup, so the
+  agent no longer adds a second row for it.
 
 * Added a guidance edition for researchers who want the methods guides without installing project tools.
 * Setup now stops before adopting unrelated tools or changing the permissions of hard linked raw files.

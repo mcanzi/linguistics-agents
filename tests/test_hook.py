@@ -50,6 +50,23 @@ class SessionStartTest(unittest.TestCase):
                          ("Claude Code", "claude-opus-5-5", "s1", ""))
         self.assertTrue(row["skill_version"])
 
+    def test_tool_calls_log_a_session_whose_hooks_started_during_it(self):
+        root, env = project(self, "--harness", "claude-code")
+        for _ in range(2):
+            done = hook(root, env, "claude-code", shell("ls"))
+            self.assertEqual(done.returncode, 0, done.stderr)
+        [row] = rows(root)
+        self.assertEqual((row["tool"], row["session"]), ("Claude Code", "s1"))
+        self.assertTrue(row["skill_version"])
+        hook(root, env, "claude-code", {**shell("ls"), "session_id": ""})
+        self.assertEqual(len(rows(root)), 1)
+
+    def test_a_broken_log_leaves_the_raw_data_protected(self):
+        root, env = project(self)
+        write(root / "data" / "raw" / "speakers.csv", "name\n")
+        write(root / "ai_usage.csv", "not,the,log\n")
+        self.assertEqual(hook(root, env, "claude-code", shell("cat data/raw/speakers.csv")).returncode, 2)
+
     def test_makes_new_raw_files_read_only(self):
         root, env = project(self)
         raw = write(root / "data" / "raw" / "new.wav", "RIFF")
@@ -59,7 +76,10 @@ class SessionStartTest(unittest.TestCase):
 
 class HookCase(unittest.TestCase):
     def setUp(self):
+        """A project whose session s1, the session of every tool call here, has started and has a purpose."""
         self.root, self.env = project(self)
+        hook(self.root, self.env, "claude-code", {"hook_event_name": "SessionStart", "session_id": "s1"})
+        run([self.root / "tools" / "ai_log.py", "purpose", "tests", "--session", "s1"], self.env)
 
     def assertRefused(self, harness, event, refused=True):
         """Runs the hook on a tool call, checks that it was refused or allowed, and returns the reason given."""
@@ -117,7 +137,19 @@ class RawDataTest(HookCase):
         for personal in (True, False):
             configure(self.root, personal_data=personal)
             for destination in ("data/raw/", "data/raw/new.csv"):
-                self.assertRefused("codex", shell(f"mv -n export.csv {destination}"), False)
+                for separator in ("", "-- "):
+                    self.assertRefused("codex", shell(f"mv -n {separator}export.csv {destination}"), False)
+            self.assertRefused("codex", shell("mkdir -p data/raw && mv -n export.csv data/raw/ && ls data"), False)
+            for command in ("mkdir -p data/raw && mv export.csv data/raw/", "mv -n -- -i export.csv data/raw/",
+                            "mv -n $FILE data/raw/"):
+                self.assertIn("mv -n FILE data/raw/ from the project root, with no other options and none of the "
+                              "characters $ ` * ? [ { } in the command.", self.assertRefused("codex", shell(command)))
+            elsewhere = shell("mv -n export.csv data/raw/")
+            elsewhere["cwd"] = str(self.root.parent)
+            self.assertIn(f"runs in {self.root.parent}, outside the project", self.assertRefused("codex", elsewhere))
+            elsewhere = shell(f"cd {self.root} && mv export.csv data/raw/")
+            elsewhere["cwd"] = str(self.root.parent)
+            self.assertNotIn("outside the project", self.assertRefused("codex", elsewhere))
             for command in ("mv export.csv data/raw/", "mv -n speakers.csv data/raw/",
                             "mv -n export.csv data/raw/speakers.csv", "mv -n tools/config.json data/raw/",
                             "mv -n data/raw/speakers.csv data/raw/new.csv", "mv -n *.csv data/raw/"):
@@ -125,12 +157,200 @@ class RawDataTest(HookCase):
 
     def test_fingerprint_only_with_project_workflow(self):
         command = "python3 tools/workflow.py check --fingerprint data/raw/speakers.csv"
-        for suffix in ("", " 2>&1 | tail -5"):
-            self.assertRefused("claude-code", shell(command + suffix), False)
+        for prefix, suffix in (("", ""), ("", " 2>&1 | tail -5"), ("ls && ", "; git status"),
+                               (f"cd {self.root}; ", "")):
+            self.assertRefused("claude-code", shell(prefix + command + suffix), False)
         for unsafe in (command.replace("tools/", ""), command.replace("check", "archive"),
                        command + " > data/raw/new.csv", command + " && cat data/raw/speakers.csv",
                        command.replace("speakers.csv", "*.csv")):
             self.assertRefused("claude-code", shell(unsafe))
+        self.assertRefused("claude-code", shell(command + "; for f in a b; do shasum -a 256 $f; done"), False)
+        self.assertIn("--fingerprint FILE from the project root, with none of the characters",
+                      self.assertRefused("claude-code", shell(command.replace("speakers.csv", "*.csv"))))
+        self.assertRefused("claude-code", shell("cd analysis && " + command))
+
+    def check_commands(self, harness, refused, *commands):
+        for command in commands:
+            with self.subTest(command=command):
+                self.assertRefused(harness, shell(command), refused)
+
+    def test_commands_that_only_name_raw_data(self):
+        self.check_commands("claude-code", False,
+            "mkdir -p data/raw", "git check-ignore -v data/raw/speakers.csv", "echo data/raw/",
+            "printf 'execute-dir: project # so data/raw/ works\\n' > _quarto.yml && quarto render | tail",
+            "cat <<'EOF' > _quarto.yml\nproject:\n  # paths such as data/raw/\nEOF\n",
+            "rsync -a --exclude 'data/raw/' ./ ../copy/", "grep -r --exclude=data/raw x analysis")
+        self.check_commands("claude-code", True,
+            "echo data/raw/speakers.csv | xargs cat", "echo data/raw/*",
+            "echo $(cat data/raw/speakers.csv)", "printf '%s' \"$(< data/raw/speakers.csv)\"",
+            "mkdir -p data/raw && cat data/raw/speakers.csv",
+            "mkdir -m 777 data/raw/new", "git check-ignore --stdin < data/raw/speakers.csv",
+            "git -c core.fsmonitor='cat data/raw/speakers.csv' check-ignore x",
+            "env NAME=data/raw/speakers.csv mkdir new", "echo x < data/raw/speakers.csv",
+            "cat <<'EOF' | sh\ncat data/raw/speakers.csv\nEOF\n",
+            "cat <<'EOF' > data/raw/new.csv\nx\nEOF\n",
+            "rsync -a --exclude 'data/raw/' data/raw/ ../copy/", "cat $(echo data/raw/speakers.csv)",
+            "git check-ignore data/raw/speakers.csv | xargs cat", "printf -v name data/raw/speakers.csv",
+            "(echo data/raw/speakers.csv; echo x) | xargs cat",
+            "xargs cat < <(echo data/raw/speakers.csv)",
+            "echo data/raw/speakers.csv > /dev/stdout | xargs cat",
+            "echo data/raw/speakers.csv 1> /dev/null | xargs cat",
+            "cat <<'EOF' > /dev/stdout | sh\ncat data/raw/speakers.csv\nEOF\n")
+
+    def test_exceptions_are_limited_to_literal_arguments_of_the_expected_program(self):
+        self.check_commands("claude-code", True,
+            "cat -- --exclude data/raw/speakers.csv", "grep -- --exclude data/raw/speakers.csv",
+            "xargs echo data/raw/speakers.csv", "./echo data/raw/speakers.csv",
+            "echo data/raw/speakers.csv > log 1>&2 |& xargs cat",
+            "echo data/raw/speakers.csv | cat > log", "echo x &> data/raw/speakers.csv",
+            "test -e x >| data/raw/speakers.csv", "grep < README.md data/raw data/raw/speakers.csv",
+            "cat > log <<'END' | sh\ncat data/raw/speakers.csv\nEND",
+            "cat <<'END' > >(sh)\ncat data/raw/speakers.csv\nEND")
+
+    def test_recursive_search_options_cannot_hide_the_search_root(self):
+        self.check_commands("codex", True,
+            "grep -r --exclude-dir=raw/ x .", "grep -r -e --exclude-dir=raw .",
+            "grep -r -- x . --exclude-dir=raw", "grep -d recurse x .",
+            "grep -r x > results.txt", "rg --no-ignore-vcs --files .",
+            "grep -r x $PWD", "ls -R **", "cat **/speakers.csv")
+
+    def test_configured_folder_and_search_tools(self):
+        configure(self.root, raw="private/input")
+        write(self.root / "private/input/table.csv", "id\n")
+        self.check_commands("codex", False,
+            "echo private/input/", "grep -r --exclude-dir=input x .",
+            "grep -r x analysis > log", "grep -n private/input notes.txt")
+        self.check_commands("codex", True,
+            "cat private/input/table.csv", "find private", "grep -r --exclude-dir=raw x .",
+            "cd private && cat input/table.csv")
+        for tool, key in (("Glob", "pattern"), ("Grep", "glob")):
+            self.assertRefused("claude-code", tool_call(tool, **{key: "private/input/*.csv"}))
+            self.assertRefused("claude-code", tool_call(tool, path="analysis", **{key: "*.R"}), False)
+
+    def test_malformed_commands_are_blocked(self):
+        self.check_commands("codex", True,
+            None, {}, [], ["cat", None], "cat a\x00b", "cat '" + "a" * 8000)
+
+    def test_redirects_and_writes_are_checked_separately(self):
+        self.check_commands("claude-code", True,
+            "echo data/raw/speakers.csv \\\n | xargs cat",
+            "grep -r > log x .", "grep -r x analysis > log .", "grep -r x . > log",
+            "cd data && python3 - <<'END'\nopen('raw/speakers.csv')\nEND",
+            "grep -r --exclude-dir=raw x . < data/raw/speakers.csv")
+        configure(self.root, personal_data=False)
+        self.check_commands("codex", True,
+            "tee data/raw/speakers.csv", "cp README.md data/raw/speakers.csv",
+            "cp README.md tools/other.py", "cp README.md tools/hook.py", "echo x &> data/raw/speakers.csv")
+
+    def test_malformed_tool_input_stops_the_check(self):
+        for event in (tool_call([], path="data/raw"), tool_call("Read"), tool_call("Write", path=[])):
+            with self.subTest(event=event):
+                self.assertRefused("claude-code", event)
+
+    def test_similar_names_outside_the_raw_folder(self):
+        self.check_commands("codex", False,
+            "cat data/raw_summary.csv", "ls data/rawness", "cat metadata/raw.tsv")
+
+    def test_wildcards_and_braces_are_expanded(self):
+        self.check_commands("claude-code", True,
+            "cat data/*/speakers.csv", "head data/r[a]w/*", "ls data/*", "cat {data,x}/raw/speakers.csv")
+        self.assertRefused("claude-code", shell("cat analysis/*.R README.{md,txt}"), False)
+        self.assertIn("Write out the paths", self.assertRefused("claude-code", shell("cat " + "{a,b}" * 9)))
+        configure(self.root, personal_data=False)
+        self.check_commands("claude-code", True,
+            "rm data/r?w/speakers.csv", "rm data/{raw,x}/speakers.csv", "chmod u+w data/*/*")
+
+    def test_existence_tests(self):
+        self.check_commands("claude-code", False,
+            "test -f data/raw/speakers.csv && echo moved", "[ -e data/raw/speakers.csv ] || echo missing",
+            "[[ -s data/raw/speakers.csv ]]")
+        self.check_commands("claude-code", True,
+            "test -f data/raw/speakers.csv && cat data/raw/speakers.csv",
+            "test \"$(head -1 data/raw/speakers.csv)\" = id", "[ -f `cat data/raw/speakers.csv` ]")
+
+    def test_grep_patterns_are_not_files(self):
+        self.check_commands("claude-code", False,
+            "git status --short | grep -i 'data/raw' || echo none", "git ls-files | grep -c data/raw",
+            "grep -v data/raw README.md", "grep -A 3 -n data/raw README.md")
+        self.check_commands("claude-code", True,
+            "grep -fdata/raw/speakers.csv README.md", "grep x data/raw/speakers.csv", "grep -e x data/raw/speakers.csv",
+            "grep -f data/raw/speakers.csv README.md", "grep -A 3 x data/raw/speakers.csv",
+            "grep data/raw data/raw/speakers.csv", "git status | grep data/raw | xargs cat",
+            "grep -ie data/raw README.md data/raw/speakers.csv")
+
+    def test_output_that_reaches_other_commands(self):
+        self.check_commands("claude-code", False,
+            "mkdir -p data/raw && git status | grep x", "chmod a-w data/raw/speakers.csv; ls | wc -l",
+            "git check-ignore -v data/raw/speakers.csv && git status --short | grep -c x || echo none",
+            "(cd analysis && ls) | wc -l; echo data/raw/")
+        self.check_commands("claude-code", True,
+            "{ true; echo data/raw/speakers.csv; } | xargs cat", "echo data/raw/speakers.csv `true`",
+            "x=$(git check-ignore data/raw/speakers.csv); cat $x", "cat <(echo data/raw/speakers.csv)",
+            "echo data/raw/speakers.csv |& xargs cat")
+
+    def test_shell_keywords_and_hashes_do_not_hide_programs(self):
+        configure(self.root, personal_data=False)
+        self.check_commands("claude-code", True,
+            "true x#; rm data/raw/speakers.csv", "echo a#b; mv data/raw/speakers.csv x",
+            "ls # comment\nrm data/raw/speakers.csv", "if true; then rm data/raw/speakers.csv; fi",
+            "{ rm data/raw/speakers.csv; }",
+            "! rm data/raw/speakers.csv", "while true; do rm data/raw/speakers.csv; done",
+            "if false; then true; else mv data/raw/speakers.csv x; fi")
+
+    def test_raw_data_can_be_made_read_only(self):
+        write(self.root / "export.csv", "id\n")
+        for personal in (True, False):
+            configure(self.root, personal_data=personal)
+            self.check_commands("claude-code", False,
+                "chmod a-w data/raw/speakers.csv", "chmod -R go-w data/raw",
+                "mv -n export.csv data/raw/ && chmod -w data/raw/export.csv")
+            self.check_commands("claude-code", True,
+                "chmod a+w data/raw/speakers.csv", "chmod 444 data/raw/speakers.csv",
+                "chmod a-w,u+w data/raw/speakers.csv", "chmod --reference=x data/raw/speakers.csv",
+                "chmod -w data/raw/speakers.csv x data/raw/new.csv; rm data/raw/speakers.csv",
+                "chmod a-w `rm data/raw/speakers.csv`", "chmod a-w data/raw/speakers.csv $X",
+                "chmod a-w --reference=x data/raw/speakers.csv")
+
+    def test_recursive_commands_above_personal_raw_data(self):
+        self.check_commands("claude-code", False,
+            "grep -rn x analysis R", "grep -r --exclude-dir=raw x .", "ls -R analysis", "ls data",
+            "find analysis -name '*.R'", "tree analysis", "rg x", "rg --files", "git grep x",
+            "git ls-files", "cd analysis && grep -r x .")
+        for command in ("grep -rn x .", "grep -r x", "grep -R x data", "grep -r -e x . analysis", "egrep -r x .",
+                        "grep -r --exclude-dir=data/raw x .", "grep -r x *", "ls -R", "ls -laR data", "find .",
+                        "find -L . -name '*.csv'", "find", "tree", "rg -uu x", "rg --no-ignore x .",
+                        f"grep -r x {self.root}", "cd analysis && grep -r x .."):
+            self.assertIn("add --exclude-dir=raw to grep", self.assertRefused("claude-code", shell(command)))
+        configure(self.root, personal_data=False)
+        self.assertRefused("claude-code", shell("grep -rn x ."), False)
+
+    def test_quoted_documents_are_checked_as_text(self):
+        script = "python3 - <<'EOF'{}\nprint(\"the researcher's {}\")\nEOF\n"
+        for tail in ("", " 2>&1 | tail -3", " | tail -3 && git status"):
+            self.assertRefused("claude-code", shell(script.format(tail, "table")), False)
+            self.assertIn("change files with the editing tool",
+                          self.assertRefused("claude-code", shell(script.format(tail, "data/raw/speakers.csv"))))
+        self.assertRefused("claude-code", shell("cat <<-'EOF'\n\tit's\n\tEOF\n"), False)
+        two = "cat >> notes.md <<'EOF'\nthe lab's {}\nEOF\npython3 - <<'EOF'\nprint(\"it's {}\")\nEOF\ngrep -c x a"
+        self.assertRefused("claude-code", shell(two.format("data/raw/", "done")), False)
+        self.assertIn("editing tool", self.assertRefused("claude-code", shell(two.format("x", "data/raw/"))))
+        remove = "rm data/raw/speakers.csv"
+        for personal in (True, False):
+            configure(self.root, personal_data=personal)
+            self.check_commands("claude-code", True,
+                f"cat <<<'x'\n{remove}\nx", f"cat <<'EO'F\nEOF\n{remove}\nEO",
+                f"echo 'a <<\"EOF\" b'\n{remove}\nEOF", f"echo # <<'EOF'\n{remove}\nEOF",
+                f"echo # x\n{remove}", f"echo a#b\n{remove}", f"cat <<'EOF' \\\n; {remove}\nEOF",
+                f"cat <<'EOF'\nx\nEOF\n{remove}", "cat <<'EOF' > data/raw/speakers.csv\nx\nEOF",
+                f"cat <<'EOF' > a\nx\nEOF\n{remove}\ncat <<'EOF' > b\ny\nEOF",
+                f"echo 'x\ncat <<'EOF'\n{remove}\nEOF")
+
+    def test_session_purposes_are_literal_text(self):
+        purpose = 'python3 tools/ai_log.py purpose "moved the export into data/raw/" --session s1'
+        self.assertRefused("claude-code", shell(purpose), False)
+        self.check_commands("claude-code", True,
+            purpose.replace("moved", "$(cat data/raw/speakers.csv)"), purpose + " > data/raw/new.csv",
+            purpose.replace("tools/", ""), purpose.replace("purpose", "add"))
 
     def test_native_paths_in_shell_commands(self):
         relative = self.raw.relative_to(self.root)
@@ -377,10 +597,12 @@ class BrokenInputTest(unittest.TestCase):
         root, env = project(self)
         write(root / "tools" / "config.json", "{")
         done = hook(root, env, "claude-code", shell("git status"))
-        self.assertEqual(done.returncode, 1)
+        self.assertEqual(done.returncode, 2)
         self.assertIn("config.json is not valid JSON", done.stderr)
         (root / "tools" / "config.json").unlink()
-        self.assertIn("config.json is missing", hook(root, env, "claude-code", shell("ls")).stderr)
+        missing = hook(root, env, "claude-code", shell("ls"))
+        self.assertEqual(missing.returncode, 2)
+        self.assertIn("config.json is missing", missing.stderr)
 
     def test_an_unknown_tool_name(self):
         root, env = project(self)

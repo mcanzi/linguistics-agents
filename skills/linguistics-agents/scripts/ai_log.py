@@ -1,5 +1,5 @@
 """Log each agent session in one row of ai_usage.csv. Record the date, tool and version, models,
-version of the linguistics-research skill, session ID and purpose.
+version of the linguistics-agents skill, session ID and purpose.
 
 hook.py fills in most of each row. Run these commands from the project folder.
 
