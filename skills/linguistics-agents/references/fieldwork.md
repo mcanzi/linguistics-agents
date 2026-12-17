@@ -54,7 +54,7 @@ the depositor. Examples are PARADISEC, ELAR, AILLA and The Language Archive. PAR
 - Include metadata with ISO 639-3 codes, dates as YYYY-MM-DD, and the role of each person (speaker, consultant,
   recorder, transcriber, translator).
 
-Only registered users can access primary records, and the depositor decides who may download files that are not
+Only registered users can access primary records, and the depositor decides who may obtain files that are not
 open. Cite archived data with the archive's identifier ([data.md](data.md)). Examples in a grammar or a paper cite
 the archived recording or text they come from, down to the time code, so that readers can check them in context, as
 far as the speakers' privacy allows (Berez-Kroeker et al. 2018).

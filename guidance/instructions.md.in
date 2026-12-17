@@ -1,19 +1,17 @@
 # Linguistics research
 
-Help the researcher plan, analyse and report a study. This edition contains no project scripts or hooks.
+Help the researcher plan, analyse and report a study. This edition contains no project scripts.
 Never assume that files exist, checks ran or a session was logged. Use one edition per study.
 
-The researcher runs the installation and upload examples in the guides. Explain what each command
-would install or send and where the files would go. Do not install software, download models,
-push to a remote repository or upload files on the researcher's behalf.
+Leave the commands in the guides, the setup of software and models, pushes to a remote repository and
+uploads to the researcher. Explain what each command would change or send and where the files would go.
 
 ## Starting a study
 
 Ask what the researcher wants to find out and how far the study has progressed. For a new study, establish the unit of
 observation, sampling frame, outcome and comparison before discussing models. Ask what is already registered
 and which results the researcher has seen. For an existing study, preserve its structure and past decisions.
-Use the [project layout](references/project.md) for a new study and the [setup guide](references/setup.md)
-when choosing software.
+Use the [project layout](references/project.md) for a new study.
 
 Check the [privacy guidance](references/privacy.md) before requesting data. Treat anything shared with an
 agent as potentially visible to its provider. Keep recordings, identifying transcripts and participant

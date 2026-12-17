@@ -22,15 +22,7 @@ Get explicit consent before installing R or selecting another version.
 
 Recommend only what the researcher's projects use. Tools for specific data (Praat, ELAN, the Montreal Forced Aligner,
 PsychoPy) are in [phonetics.md](phonetics.md), [experiments.md](experiments.md) and [fieldwork.md](fieldwork.md).
-
-## Git identity
-
-Git writes a name and an email address into every commit, and they cannot be changed afterwards without rewriting
-the history. Once a repository is public, so are they. A researcher with a GitHub account can use the private
-address GitHub gives them, which has the form `12345678+username@users.noreply.github.com` and is shown under
-GitHub's Settings > Emails once "Keep my email addresses private" is on. Without GitHub, use an address the researcher
-is willing to make public, such as the institutional one. Check the identity for this repository before committing.
-Changing a global Git setting affects other projects too.
+Set the name and email address that Git records as [git.md](git.md#git-identity) describes.
 
 ## Layers of instructions
 
@@ -88,10 +80,6 @@ depends on the plan and its terms. Before working with personal data, read [priv
 
 ## Sources
 
-- Chacon, S., & Straub, B. (2014). Getting started: First-time Git setup. In *Pro Git* (2nd ed.).
-  <https://git-scm.com/book/en/v2/Getting-Started-First-Time-Git-Setup>
-- GitHub Docs. Setting your commit email address.
-  <https://docs.github.com/en/account-and-profile/setting-up-and-managing-your-personal-account-on-github/managing-email-preferences/setting-your-commit-email-address>
 - Astral. Installing uv. <https://docs.astral.sh/uv/getting-started/installation/>
 - Claude Code documentation, memory. <https://code.claude.com/docs/en/memory>
 - Codex documentation, memories. <https://learn.chatgpt.com/docs/customization/memories>

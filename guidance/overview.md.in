@@ -3,16 +3,10 @@
 Use this skill to plan a linguistics study, evaluate an analysis or review a manuscript.
 This edition includes research guides without scripts. You can use them without giving an agent access
 to your project folder. Use simulated examples when the original data must stay private.
-The guides show how to install software and upload files. You review the examples and run the
-commands yourself. The skill leaves your agent's memory settings unchanged.
+You review the commands in the guides and run them yourself. The skill does not change what your agent
+remembers.
 
 {{editions}}
-
-## Installation
-
-The full edition already includes these guides. To install the guides alone, download and extract this
-repository. Copy `skills/linguistics-research` to your agent's skills folder. For Claude Code, use
-`~/.claude/skills/`.
 
 ## Example requests
 

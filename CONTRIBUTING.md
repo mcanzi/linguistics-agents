@@ -14,7 +14,10 @@ the Agent Skills specification, and the body of `SKILL.md` stays under 500 lines
 
 Edit the shared guides in `skills/linguistics-agents/references/`. In each section, put instructions that
 require the full edition under `### With project tools` at the end. The build omits everything from that
-heading to the next level two heading. The skill uses the task table from `SKILL.md` and the edition
+heading to the next level two heading. The plugin directory refuses text with install steps, package
+managers, agent instruction files, settings files or hooks. `LEFT_OUT` in `build_guidance.py` names the
+guides and headings that the guidance edition leaves out for this reason, and `tests/test_release.py`
+checks the built text for such words. The skill uses the task table from `SKILL.md` and the edition
 comparison from this repository's README. Edit the guidance introduction and README in `guidance/`.
 
 From this repository, build into a new directory using the amber logo from the guidance repository.

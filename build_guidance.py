@@ -2,15 +2,39 @@
 import argparse
 import json
 from pathlib import Path
-from re import DOTALL, MULTILINE, sub
+from re import DOTALL, MULTILINE, escape, sub, subn
 from shutil import copyfile
 
 ROOT = Path(__file__).resolve().parent
+LEFT_OUT = {
+    "setup.md": None,
+    "project.md": ("## AGENTS.md",),
+    "transparency.md": ("### Transcript folders",),
+    "reproducibility.md": ("### R packages with renv", "### Python packages with uv"),
+    "data.md": ("### Installing data-dict",),
+    "phonetics.md": ("### Installing the aligner",),
+}
 
 
 def section(path, heading):
     text = path.read_text(encoding="utf-8")
     return text.split(f"\n## {heading}\n", 1)[1].split("\n## ", 1)[0].strip()
+
+
+def without(text, heading, level):
+    """The text without each part from the heading to the next heading of that level or higher, and their number."""
+    return subn(rf"^{escape(heading)}\n.*?(?=^#{{1,{level}}} |\Z)", "", text, flags=MULTILINE | DOTALL)
+
+
+def shared(source):
+    """The guide without its project tools sections and the parts in LEFT_OUT, which the plugin directory refuses,
+    with every web link in [text](target) form."""
+    text, _ = without(source.read_text(encoding="utf-8"), "### With project tools", 2)
+    for heading in LEFT_OUT.get(source.name, ()):
+        text, count = without(text, heading, len(heading.partition(" ")[0]))
+        if count != 1:
+            raise ValueError(f"{source.name} needs exactly one heading {heading!r} to leave out")
+    return sub(r"<(https?://[^\s<>]+)>", r"[\1](\1)", text).rstrip() + "\n"
 
 
 def build(destination, icon):
@@ -43,9 +67,8 @@ metadata:
 """ + instructions.replace("{{guides}}", guides),
     }
     for source in (full / "references").glob("*.md"):
-        text = source.read_text(encoding="utf-8")
-        shared = sub(r"^### With project tools\n.*?(?=^## |\Z)", "", text, flags=MULTILINE | DOTALL)
-        files[skill / "references" / source.name] = shared.rstrip() + "\n"
+        if LEFT_OUT.get(source.name, ()) is not None:
+            files[skill / "references" / source.name] = shared(source)
     if icon.suffix.lower() != Path(plugin["icon"]).suffix:
         raise ValueError(f"{icon} must be a {Path(plugin['icon']).suffix} file like {plugin['icon']}")
     if not icon.is_file():

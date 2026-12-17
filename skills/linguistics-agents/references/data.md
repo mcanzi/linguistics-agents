@@ -2,7 +2,7 @@
 
 ## Raw and derived data
 
-Raw data include recordings, experiment output, annotation files, corpus downloads and questionnaires. They go into
+Raw data include recordings, experiment output, annotation files, corpus exports and questionnaires. They go into
 `data/raw/`, which is read-only and kept out of Git, and they are never changed. When a raw file is wrong, tell the
 researcher. Correct it in code and record the reason in `decisions.md`.
 
@@ -117,10 +117,9 @@ the code that made the data, relative to the dictionary. If a column must contai
 
 For the example above, put both Parquet files beside the dictionary. Paths under `source` are relative
 to the dictionary. For CSV and TSV, omit the Parquet entries.
-In this example the researcher installs the tool and checks the dictionary and the data locally.
+In this example the researcher checks the dictionary and the data locally with the data-dict tool.
 
 ```sh
-uv tool install data-dict-yaml
 data-dict validate-spec data/data-dict.yaml
 data-dict validate-data data/data-dict.yaml
 data-dict render data/data-dict.yaml -o output/data-dict.html
@@ -128,6 +127,10 @@ data-dict render data/data-dict.yaml -o output/data-dict.html
 
 Run `validate-data` separately to check Parquet values. To start a new dictionary, run `data-dict draft data/formants.parquet data/speakers.parquet -o data/draft.yaml`
 and review the draft before copying entries. R users can use the `datadict` package.
+
+### Installing data-dict
+
+The researcher installs the tool with `uv tool install data-dict-yaml`.
 
 ### With project tools
 

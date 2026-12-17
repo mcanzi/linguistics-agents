@@ -25,6 +25,8 @@
   agent no longer adds a second row for it.
 
 * Added a guidance edition for researchers who want the methods guides without installing project tools.
+  It leaves out the setup guide, install steps, agent instruction files and settings paths, which the plugin
+  directory refuses. Git identity moved from the setup guide to the Git guide.
 * Setup now stops before adopting unrelated tools or changing the permissions of hard linked raw files.
   The session log uses an atomic replacement and respects read only files. Hooks check paths through
   symbolic links and stop a commit when table inspection fails.

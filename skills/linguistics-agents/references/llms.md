@@ -21,7 +21,7 @@ Write the run record from the calling code. Save the provider, endpoint, exact m
 decoding parameters, seed if supported, software versions and input selection. Record unknown values explicitly.
 Keep an immutable record for each request with the input ID, attempt number, raw response, status, truncation,
 refusal or error. Separate retries from independent repetitions. Preserve the mapping to the selected response.
-Never include access credentials in the research record.
+Keep access keys out of the research record.
 
 ## Validation and replay
 

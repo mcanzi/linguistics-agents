@@ -42,14 +42,10 @@ and pitch tracks by eye for every speaker, and report how many measurements were
 
 ## Forced alignment
 
-The Montreal Forced Aligner runs on the researcher's computer. In this example the researcher installs
-the aligner, downloads the English models and aligns the recordings locally.
+The Montreal Forced Aligner runs on the researcher's computer. In this example the researcher aligns the
+recordings locally with the English models.
 
 ```sh
-conda create -n aligner -c conda-forge montreal-forced-aligner -y
-conda activate aligner
-mfa model download acoustic english_us_arpa
-mfa model download dictionary english_us_arpa
 mfa validate data/raw/corpus english_us_arpa english_us_arpa
 mfa align data/raw/corpus english_us_arpa english_us_arpa data/aligned
 ```
@@ -58,12 +54,24 @@ Pair each sound file with a transcript of the same base name in the corpus folde
 For personal data, have the researcher review and run the alignment script locally. Keep identifying file names
 and command output out of the agent session. List the output folder in `.gitignore` when the
 transcripts hold personal data. Model names and model versions change between releases, so record the MFA version
-(`conda list montreal-forced-aligner`) and the models (`mfa model inspect acoustic english_us_arpa`), and pin the
-version for the whole project. Pronunciations from grapheme-to-phoneme models are spot-checked by a person before
-alignment, as the MFA documentation advises. Check a sample of alignments by eye and report how many were corrected.
+and the models (`mfa model inspect acoustic english_us_arpa`), and pin the version for the whole project.
+Pronunciations from grapheme-to-phoneme models are spot-checked by a person before alignment, as the MFA
+documentation advises. Check a sample of alignments by eye and report how many were corrected.
 
 WebMAUS, from the Bavarian Archive for Speech Signals, aligns on a server in Munich. The recordings then leave the
 computer, so check its terms of use and the consent form first.
+
+### Installing the aligner
+
+Before the first alignment, the researcher installs the aligner and downloads the English models.
+`conda list montreal-forced-aligner` then shows the installed version.
+
+```sh
+conda create -n aligner -c conda-forge montreal-forced-aligner -y
+conda activate aligner
+mfa model download acoustic english_us_arpa
+mfa model download dictionary english_us_arpa
+```
 
 ## Measures and degrees of freedom
 
@@ -100,7 +108,7 @@ tokens <- tokens |>
 - Boersma, P. TextGrid file formats. Praat manual. <https://www.fon.hum.uva.nl/praat/manual/TextGrid_file_formats.html>
 - Flynn, N., & Foulkes, P. (2011). Comparing vowel formant normalization methods. In *Proceedings of the 17th
   International Congress of Phonetic Sciences* (pp. 683–686). Hong Kong.
-- McAuliffe, M., et al. Montreal Forced Aligner: installation and first steps.
+- McAuliffe, M., et al. Montreal Forced Aligner: first steps.
   <https://montreal-forced-aligner.readthedocs.io/en/latest/first_steps/index.html>
 - Jadoul, Y., Thompson, B., & de Boer, B. Parselmouth documentation. <https://parselmouth.readthedocs.io/en/stable/>
 - Mahr, T. readtextgrid. <https://github.com/tjmahr/readtextgrid>

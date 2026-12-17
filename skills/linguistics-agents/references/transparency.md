@@ -52,10 +52,15 @@ it. Adapt the following example to the actual record.
 
 ## Transcripts
 
+Coding tools such as Claude Code, Codex and Posit Assistant keep a transcript of each session on the researcher's
+computer. Transcripts may include personal data from files or command output. They stay private unless the researcher
+decides otherwise.
+
+### Transcript folders
+
 Claude Code stores local transcripts in `~/.claude/projects/`, Codex in `~/.codex/sessions/` and Posit Assistant in
-`~/.posit/assistant/workspaces/`. Transcripts may include personal data from files or command output. They stay private
-unless the researcher decides otherwise. Claude Code deletes transcripts after 30 days by default. A researcher who
-wants to keep them sets `cleanupPeriodDays` in `~/.claude/settings.json` to a larger number.
+`~/.posit/assistant/workspaces/`. Claude Code deletes transcripts after 30 days by default. A researcher who wants to
+keep them sets `cleanupPeriodDays` in `~/.claude/settings.json` to a larger number.
 
 ## What the agent says about its own work
 

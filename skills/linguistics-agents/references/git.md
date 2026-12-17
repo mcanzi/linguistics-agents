@@ -21,6 +21,15 @@ time it comes up, and show the researcher what a commit holds before making it.
 
 Positron and RStudio show the same in their Git panes.
 
+## Git identity
+
+Git writes a name and an email address into every commit, and they cannot be changed afterwards without rewriting
+the history. Once a repository is public, so are they. A researcher with a GitHub account can use the private
+address GitHub gives them, which has the form `12345678+username@users.noreply.github.com` and is shown under
+GitHub's Settings > Emails once "Keep my email addresses private" is on. Without GitHub, use an address the researcher
+is willing to make public, such as the institutional one. Check the identity for this repository before committing.
+Changing a global Git setting affects other projects too.
+
 ## Commits
 
 A commit holds one change that belongs together, such as a new model, a fixed exclusion rule or a revised section, and
@@ -108,6 +117,10 @@ the project, or to each release of a GitHub or GitLab repository ([reproducibili
 
 ## Sources
 
+- Chacon, S., & Straub, B. (2014). Getting started: First-time Git setup. In *Pro Git* (2nd ed.).
+  <https://git-scm.com/book/en/v2/Getting-Started-First-Time-Git-Setup>
+- GitHub Docs. Setting your commit email address.
+  <https://docs.github.com/en/account-and-profile/setting-up-and-managing-your-personal-account-on-github/managing-email-preferences/setting-your-commit-email-address>
 - GitHub Docs. About large files on GitHub.
   <https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github>
 - Wilson, G., Bryan, J., Cranston, K., Kitzes, J., Nederbragt, L., & Teal, T. K. (2017). Good enough practices in

@@ -9,7 +9,7 @@ an agent or an AI account.
 | Repository | Contents |
 |---|---|
 | [linguistics-research](https://github.com/mcanzi/linguistics-research) | Research guides for planning studies, making analytic decisions and reviewing results. You keep the records and run the checks yourself. |
-| [linguistics-agents](https://github.com/mcanzi/linguistics-agents) | The same guidance plus project setup, optional hooks, session logs, reproducible examples and scripts to check and archive a study. |
+| [linguistics-agents](https://github.com/mcanzi/linguistics-agents) | The same guidance plus project setup, optional checks of the agent's commands, session logs, reproducible examples and scripts to check and archive a study. |
 
 Choose one edition. The skills are named after their repositories.
 
