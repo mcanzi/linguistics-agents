@@ -2,8 +2,12 @@
 
 Read this when the researcher installs tools, starts with a coding agent, or wants the agent to work this way in
 every project. Check what is installed first (`git --version`, `python3 --version`, `R --version`,
-`quarto --version`). Before each installer, say what it will install, and let the researcher run any command that
-asks for their password. Get explicit consent before installing R or selecting another version.
+`quarto --version`). The installation commands below are examples for the researcher to run.
+Explain what each installer does. Only the researcher runs commands that ask for a password.
+
+### With project tools
+
+Get explicit consent before installing R or selecting another version.
 
 ## Software
 
@@ -16,7 +20,7 @@ asks for their password. Get explicit consent before installing R or selecting a
 | Quarto | analysis documents and papers | <https://quarto.org/docs/get-started/> |
 | uv | Python projects and their package versions | [Installation instructions](https://docs.astral.sh/uv/getting-started/installation/) |
 
-Install only what the researcher's projects use. Tools for specific data (Praat, ELAN, the Montreal Forced Aligner,
+Recommend only what the researcher's projects use. Tools for specific data (Praat, ELAN, the Montreal Forced Aligner,
 PsychoPy) are in [phonetics.md](phonetics.md), [experiments.md](experiments.md) and [fieldwork.md](fieldwork.md).
 
 ## Git identity
@@ -59,13 +63,12 @@ Some tools write their own notes about the researcher and their projects and rea
 that exists only there is invisible to collaborators, reviewers and other tools, so put it in `AGENTS.md`,
 `decisions.md` or the README of the project.
 
-- Claude Code keeps an automatic memory for each project in `~/.claude/projects/<project>/memory/`, on by default.
-  Turn it off with `/memory`, or with `"autoMemoryEnabled": false` in `~/.claude/settings.json`.
-- Codex has local memories, off by default. Leave them off.
-- Posit Assistant writes to `~/.posit/assistant/AGENTS.md` when asked to remember something (`/savememory user`).
-  Read that file now and then, and move project facts into the project.
-- Claude.ai and ChatGPT have memory settings of their own. A researcher who uses them for research should know what
-  they hold and check it in the settings.
+The researcher decides what each tool may remember. Leave memory settings unchanged.
+
+- Claude Code keeps a separate memory for each project in `~/.claude/projects/<project>/memory/`.
+- Codex can store memories locally.
+- Posit Assistant writes to `~/.posit/assistant/AGENTS.md` when asked to remember something.
+- Claude.ai and ChatGPT have their own memory settings.
 
 ### With project tools
 

@@ -7,6 +7,7 @@ model. Meteyard and Davies (2020) describe this problem for lme4.
 
 ## R packages with renv
 
+The R and Python commands below are examples for the researcher to run.
 Initialise the project once. After installing or updating packages, record the versions in the project
 library. The default snapshot can omit packages that renv cannot detect in the code.
 
@@ -106,14 +107,15 @@ Review the inputs, steps and expected results in `study.json` and run `python3 t
 
 ## Archiving
 
-Archive the code and derived data in a repository that assigns a DOI. Both options work without GitHub.
+The researcher can archive the code and derived data in a repository that assigns a DOI. Both options work without GitHub.
 
-The first route uploads the project archive. Create a copy, review it as [replication.md](replication.md#archive-and-review) says, and upload it at <https://zenodo.org> under
-New upload, at the OSF or at a linguistics repository from [data.md](data.md). Zenodo accounts use ORCID, GitHub
+For a manual upload, the researcher [reviews a copy of the archive](replication.md#archive-and-review)
+and uploads it to [Zenodo](https://zenodo.org) under New upload, to the OSF or to a linguistics repository
+from [data.md](data.md). Zenodo accounts use ORCID, GitHub
 or an email address. A record holds up to 100 files and 50 GB, and its DOI is registered when it is published.
 
 The second route archives releases. Zenodo archives each new release of a connected GitHub or GitLab repository
-and gives it a DOI. For a GitHub repository, follow these steps.
+and gives it a DOI. For a GitHub repository, the researcher takes these steps.
 
 1. Sign in at <https://zenodo.org> with GitHub and authorise Zenodo.
 2. On Zenodo's GitHub page, switch the repository on. It has to be public and have a licence.

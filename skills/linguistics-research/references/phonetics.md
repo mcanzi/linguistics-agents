@@ -42,7 +42,8 @@ and pitch tracks by eye for every speaker, and report how many measurements were
 
 ## Forced alignment
 
-The Montreal Forced Aligner runs on the researcher's computer.
+The Montreal Forced Aligner runs on the researcher's computer. In this example the researcher installs
+the aligner, downloads the English models and aligns the recordings locally.
 
 ```sh
 conda create -n aligner -c conda-forge montreal-forced-aligner -y

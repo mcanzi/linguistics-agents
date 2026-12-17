@@ -117,6 +117,7 @@ the code that made the data, relative to the dictionary. If a column must contai
 
 For the example above, put both Parquet files beside the dictionary. Paths under `source` are relative
 to the dictionary. For CSV and TSV, omit the Parquet entries.
+In this example the researcher installs the tool and checks the dictionary and the data locally.
 
 ```sh
 uv tool install data-dict-yaml
