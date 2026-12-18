@@ -65,10 +65,15 @@ class AiLogTest(unittest.TestCase):
 
     def test_recording_a_session_preserves_quoted_fields_and_literal_na(self):
         purpose = 'reviewed "vowels",\nincluding ä'
-        self.log("add", "--tool", "NA", "--model", "001", "--purpose", purpose)
-        self.log("add", "--tool", "chat", "--model", "test", "--purpose", "coding")
-        self.assertIn(',NA,,001,', self.table())
-        self.assertIn(',"reviewed ""vowels"",\nincluding ä"\n', self.table())
+        first = self.log("add", "--tool", "NA", "--model", "001", "--purpose", purpose)
+        self.assertEqual(first.returncode, 0, first.stderr)
+        original = self.table()
+        self.assertIn(',NA,,001,', original)
+        self.assertIn(',"reviewed ""vowels"",\nincluding ä"\n', original)
+        second = self.log("add", "--tool", "chat", "--model", "test", "--purpose", "coding")
+        self.assertEqual(second.returncode, 0, second.stderr)
+        self.assertTrue(self.table().startswith(original))
+        self.assertTrue(self.table().endswith(",,coding\n"))
 
     def test_invalid_log_options(self):
         for args in (("disclosure", "--extra"), ("purpose", "test", "--session", "a", "--session", "b"),

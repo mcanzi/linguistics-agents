@@ -28,6 +28,9 @@ Rscript --vanilla tools/run.R ai_log disclosure
 in the browser, with `--date` and `--tool-version` when they are known. `disclosure` prints one sentence for each
 tool, version and set of models, with the days and the purposes.
 
+On Windows, the launcher in `bin` can cut off a purpose at a line break. For multiline text, run
+`file.path(R.home("bin"), "Rscript.exe")` in R and use the path it prints for the commands above.
+
 ## Disclosure statements
 
 Journals and conferences set their own rules, and the rules change, so read the current policy of the venue before

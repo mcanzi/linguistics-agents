@@ -2,6 +2,9 @@
 
 ## Experimental R branch
 
+* Hooks check the command's working directory and block moves and deletions of folders containing raw data.
+  Commit checks reject file selections that can bypass the staged checks. Blank first lines in CSV and TSV
+  files and repeated keys in project settings stop the checks.
 * Project setup, hooks, session logs and study checks run with `Rscript --vanilla`.
   See the [requirements](README.md#requirements) and [execution times](TIMINGS.md).
   The Python test suite runs the R tools as separate processes.

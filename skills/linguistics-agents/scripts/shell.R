@@ -171,27 +171,37 @@ git_call <- function(args, cwd) {
 check_commit <- function(call, previous) {
   if (!identical(git_root(call$cwd), root)) return(invisible())
   if (any(previous != "cd")) stop("Run the commit as a separate command so the checks see the final staged files.")
-  all <- "--all" %in% call$rest || grepl("a", short_flags(call$rest))
-  issues <- problems(if (all) "commit_all" else "staged")
+  if (is.null(call$scope)) stop("Stage the files first, then run git commit -m MESSAGE without paths.")
+  issues <- problems(call$scope)
   if (length(issues)) stop("The commit was stopped by tools/check_project.R.\n", paste(issues, collapse = "\n"))
 }
 
-literal_message <- function(words) {
-  if (any(words %in% redirects)) return(FALSE)
-  if (identical(words[1:5], c(runner, "ai_log", "purpose"))) return(TRUE)
-  if (!identical(words[1:2], c("git", "commit"))) return(FALSE)
-  i <- 3L
-  while (i <= length(words)) {
-    if (words[i] %in% c("-m", "--message")) {
-      if (i == length(words)) return(FALSE)
-      i <- i + 2L
-    } else if (words[i] %in% c("-q", "--quiet", "-a", "--all") || grepl("^(-m|--message=)", words[i])) {
-      i <- i + 1L
-    } else {
-      return(FALSE)
+commit_scope <- function(args) {
+  scope <- "staged"
+  pending <- ""
+  for (arg in args) {
+    if (nzchar(pending)) {
+      if (pending == "file" && arg != "-") return(NULL)
+      pending <- ""
+      next
     }
+    if (arg == "--message" || grepl("^-[aqvs]*m$", arg)) {
+      pending <- "message"
+    } else if (arg %in% c("-F", "--file")) {
+      pending <- "file"
+    } else if (!arg %in% c("--all", "--quiet", "--verbose", "--signoff", "--no-edit", "-S", "--gpg-sign", "--no-gpg-sign") &&
+               !grepl("^(--message=|-[aqvs]+$|-[aqvs]*m)", arg)) {
+      return(NULL)
+    }
+    if (arg == "--all" || grepl("^-[qvs]*a", arg)) scope <- "commit_all"
   }
-  TRUE
+  if (!nzchar(pending)) scope
+}
+
+literal_message <- function(words, operation) {
+  if (any(words %in% redirects)) return(FALSE)
+  identical(words[1:5], c(runner, "ai_log", "purpose")) ||
+    (identical(words[1:2], c("git", "commit")) && !is.null(operation$scope))
 }
 
 raw_operation <- function(words, cwd, raw) {
@@ -369,6 +379,12 @@ advice <- function(calls, cwd, raw, named) {
   paste(unique(hints), collapse = "")
 }
 
+reaches <- function(folders, cwd, raw) {
+  paths <- unlist(lapply(folders, expand_paths, cwd = cwd))
+  parent <- \(path) inside(raw, absolute(path, cwd)) || inside(raw, resolved(path, cwd))
+  any(grepl("[$`]", folders)) || any(vapply(paths, parent, logical(1)))
+}
+
 check_shell <- function(command, cwd, named, personal) {
   if (is.list(command) && !is_object(command) && length(command) && all(vapply(command, is_text, logical(1)))) {
     words <- unlist(command)
@@ -397,6 +413,7 @@ check_shell <- function(command, cwd, named, personal) {
       }
     }
     operation <- if (name == "git") git_call(args, cwd) else list(sub = "")
+    if (operation$sub == "commit") operation$scope <- commit_scope(operation$rest)
     literal <- !expands(if (words[1] %in% tests) args else words)
     if (literal && raw_operation(words, cwd, raw)) next
     output <- file_output(tail(words, 3), cwd)
@@ -409,13 +426,11 @@ check_shell <- function(command, cwd, named, personal) {
         ignored <- literal_arguments(plain, search)
         if (length(ignored)) check <- words[-ignored]
       }
-      if (!(literal && literal_message(words)) && mentions(check, cwd, raw, named)) {
+      if (!(literal && literal_message(words, operation)) && mentions(check, cwd, raw, named)) {
         stop(personal_warning(named), advice(parsed$calls, cwd, raw, named))
       }
       folders <- recursive_folders(name, operands, search)
-      paths <- unlist(lapply(folders, expand_paths, cwd = cwd))
-      reaches <- \(path) inside(raw, absolute(path, cwd)) || inside(raw, resolved(path, cwd))
-      if (any(grepl("[$`]", folders)) || any(vapply(paths, reaches, logical(1)))) {
+      if (reaches(folders, cwd, raw)) {
         stop(personal_warning(named), " Recursive searches can reach ", named, "/ from a parent folder. ",
              "Name the folders to search or add --exclude-dir=", basename(raw), " to grep.")
       }
@@ -424,6 +439,12 @@ check_shell <- function(command, cwd, named, personal) {
     if (length(changed)) {
       check_change(\(folder, label) mentions(changed, cwd, folder, label), named,
                    advice(parsed$calls, cwd, raw, named))
+    }
+    action <- if (name == "git") operation$sub else name
+    if (action %in% c("mv", "rm", "rmdir")) {
+      paths <- if (name == "git") operation$rest else operands
+      if (action == "mv" && !any(grepl("^(-t|--target-directory)", paths))) paths <- head(paths, -1)
+      if (reaches(paths, if (name == "git") operation$cwd else cwd, raw)) stop("Do not move or remove a folder containing raw data.")
     }
     if (name == "cd" && length(operands)) cwd <- absolute(tail(operands, 1), cwd)
     if (operation$sub == "commit") check_commit(operation, head(programs, i - 1L))

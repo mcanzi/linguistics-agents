@@ -128,6 +128,18 @@ class RawDataTest(HookCase):
         patch = "*** Begin Patch\n*** Add File: analysis/01.R\n+read.csv('data/raw/speakers.csv')\n*** End Patch\n"
         self.assertRefused("codex", tool_call("apply_patch", command=patch), False)
 
+    def test_command_workdir(self):
+        for folder in ("data/raw", str(self.raw.parent)):
+            self.assertRefused("codex", tool_call("exec_command", cmd="cat speakers.csv", workdir=folder))
+        self.assertRefused("codex", tool_call("exec_command", cmd="cat speakers.csv", workdir="analysis"), False)
+        self.assertRefused("codex", tool_call("exec_command", cmd="rm config.json", workdir="tools"))
+
+    def test_parent_changes(self):
+        for personal in (True, False):
+            configure(self.root, personal_data=personal)
+            self.check_commands("codex", True, "mv data backup", "rm -rf da?a", "git mv data old")
+            self.check_commands("codex", False, "mv analysis backup", "mv report.txt data/")
+
     def test_personal_raw_data_are_not_opened(self):
         self.assertIn("personal data", self.assertRefused("claude-code", tool_call("Read", file_path=str(self.raw))))
         self.assertRefused("posit-assistant", tool_call("read", path="data/raw/speakers.csv"))
@@ -448,6 +460,20 @@ class CommitTest(HookCase):
         self.stage("table.csv", '"unfinished')
         self.assertIn("header", self.assertRefused("claude-code", shell("git commit -m study")))
 
+    def test_blank_header_outside_data(self):
+        for suffix, line, sep in (("csv", "", ","), ("csv", "  ", ","), ("tsv", "\t", "\t")):
+            name = f"output/results.{suffix}"
+            self.stage(name, f"{line}\nid{sep}email\n1{sep}sample@example.org\n")
+            self.assertIn("header", self.assertRefused("codex", shell("git commit -m results")))
+            self.stage(name, CLEAN.replace(",", sep))
+
+    def test_commit_with_paths(self):
+        self.stage("output/results.csv", CLEAN)
+        write(self.root / "output/results.csv", "id,email\n")
+        self.assertEqual(self.commit().returncode, 0)
+        for option in ("", "-- ", "--only ", "--include ", "--pathspec-from-file="):
+            self.assertRefused("codex", shell("git commit -m results " + option + "output/results.csv"))
+
     def test_a_clean_commit_runs(self):
         self.stage("data/formants.csv", CLEAN)
         done = self.commit()
@@ -612,10 +638,11 @@ class BrokenInputTest(unittest.TestCase):
 
     def test_conflicting_privacy_settings_block_the_tool(self):
         root, env = project(self)
-        write(root / "tools/config.json", '{"raw":"data/raw","personal_data":false,"personal_data":true}')
-        done = hook(root, env, "codex", shell("cat data/raw/speakers.csv"))
-        self.assertEqual(done.returncode, 2)
-        self.assertIn("Repeated key in config.json", done.stderr)
+        for first, last in (("true", "false"), ("false", "true")):
+            write(root / "tools/config.json", '{"raw":"data/raw","personal_data":%s,"personal_data":%s}' % (first, last))
+            done = hook(root, env, "codex", shell("cat data/raw/speakers.csv"))
+            self.assertEqual(done.returncode, 2)
+            self.assertIn("Repeated key in config.json", done.stderr)
 
     def test_a_missing_or_broken_config(self):
         root, env = project(self)

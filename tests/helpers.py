@@ -11,6 +11,10 @@ from pathlib import Path
 
 SKILL = Path(__file__).resolve().parents[1] / "skills" / "linguistics-agents"
 NEW_PROJECT = SKILL / "scripts" / "new_project.R"
+RSCRIPT = shutil.which("Rscript")
+if os.name == "nt":
+    bin_dir = subprocess.check_output([RSCRIPT, "--vanilla", "-e", "cat(R.home('bin'))"], encoding="utf-8")
+    RSCRIPT = Path(bin_dir) / "Rscript.exe"
 
 
 def writable_again(function, path, _):
@@ -37,7 +41,7 @@ def environment(home):
 def run(args, env, cwd=None, stdin=""):
     script = Path(args[0])
     if script.suffix == ".R":
-        command = [shutil.which("Rscript"), "--vanilla", script.with_name("run.R"), script.stem, *args[1:]]
+        command = [RSCRIPT, "--vanilla", script.with_name("run.R"), script.stem, *args[1:]]
     else:
         command = [sys.executable, *args]
     return subprocess.run(list(map(str, command)), input=stdin, capture_output=True, text=True,

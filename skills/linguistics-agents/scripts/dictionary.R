@@ -11,7 +11,7 @@ table_header <- function(path) {
   if (as.raw(0) %in% bytes) stop(problem)
   line <- sub("^\ufeff", "", rawToChar(bytes))
   if (nchar(line) > header_limit) stop(basename(path), " has a header longer than ", header_limit, " characters.")
-  if (!nzchar(line)) return(character())
+  if (!nzchar(trimws(line))) stop(problem)
   sep <- if (tolower(path_ext(path)) == "tsv") "\t" else if (!grepl(",", line) && grepl(";", line)) ";" else ","
   pattern <- paste0('(?:^|', sep, ')("(?:[^"]|"")*"|[^"', sep, ']*)(?=', sep, '|$)')
   matches <- regmatches(line, gregexpr(pattern, line, perl = TRUE))[[1]]

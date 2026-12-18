@@ -34,6 +34,10 @@ check_tool <- function(event, config) {
   raw <- file.path(root, named)
   if (tool %in% c("Bash", "bash", "shell", "exec_command")) {
     command <- if ("command" %in% names(given)) given[["command"]] else given[["cmd"]]
+    if ("workdir" %in% names(given)) {
+      if (!nonempty(given$workdir)) stop("Check the command working directory.")
+      cwd <- resolved(given$workdir, cwd)
+    }
     return(check_shell(command, cwd, named, config$personal_data))
   }
   keys <- c("file_path", "path", "filePath", "notebook_path")
