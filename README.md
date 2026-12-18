@@ -96,6 +96,9 @@ numeric tolerances, access restrictions, archive contents and independent review
 ## Privacy and tool support
 
 Active hooks flag common attempts to read personal raw files, alter raw data or commit sensitive columns.
+Stage selected files first and run `git commit -m "Message"` separately. The hook checks staged contents
+or, with `git commit -a`, tracked changes. It refuses commits with file paths or unrecognised options.
+CSV and TSV files need a header on the first line.
 With the researcher's agreement, use `mv -n export.csv data/raw/` to import one new file on systems
 that support `-n`. Run `python3 tools/workflow.py check --fingerprint data/raw/export.csv` from the
 project root to get its checksum without printing its contents.

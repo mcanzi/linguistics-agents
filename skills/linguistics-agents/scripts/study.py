@@ -1,11 +1,10 @@
 """Read the study plan and compare independent runs without replacing reference results."""
 import csv
 import hashlib
-import json
 import math
 from itertools import zip_longest
 
-from common import DECISIONS, DICTIONARY, ROOT, ProjectError, inside, local
+from common import DECISIONS, DICTIONARY, ROOT, ProjectError, from_json, inside, local
 from evidence import REGISTER, validate_claims
 
 PLAN = "study.json"
@@ -14,15 +13,6 @@ DOCUMENTATION = ("README.md", PLAN, DECISIONS.as_posix(), DICTIONARY.as_posix())
 
 def study_files(plan):
     return set(DOCUMENTATION).union(plan["files"], plan["inputs"], (r["path"] for r in plan["results"].values()))
-
-
-def distinct(pairs):
-    result = {}
-    for key, value in pairs:
-        if key in result:
-            raise ProjectError(f"Repeated key in {PLAN}: {key}")
-        result[key] = value
-    return result
 
 
 def checksum(path):
@@ -38,10 +28,7 @@ def strings(value):
 
 
 def read_plan(config, root=ROOT):
-    try:
-        plan = json.loads(local(PLAN, root).read_text(encoding="utf-8"), object_pairs_hook=distinct)
-    except ValueError as error:
-        raise ProjectError(f"Fix {PLAN}: {error}")
+    plan = from_json(local(PLAN, root).read_text(encoding="utf-8"), PLAN, f". Fix {PLAN}.")
     if not isinstance(plan, dict) or not strings(plan.get("files")):
         raise ProjectError(f"{PLAN} needs a list of source files under files.")
     for key in ("inputs", "steps", "results"):

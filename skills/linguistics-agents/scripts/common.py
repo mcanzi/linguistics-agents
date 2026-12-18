@@ -38,8 +38,16 @@ def today():
 
 def from_json(text, name, advice):
     """The value of a JSON text, or a ProjectError that names the file and says what to do when it is not JSON."""
+    def distinct_keys(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ProjectError(f"Repeated key in {Path(name).name}: {key}")
+            result[key] = value
+        return result
+
     try:
-        return json.loads(text)
+        return json.loads(text, object_pairs_hook=distinct_keys)
     except ValueError as error:
         raise ProjectError(f"{name} is not valid JSON ({error}){advice}")
 

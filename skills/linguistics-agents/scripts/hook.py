@@ -309,10 +309,10 @@ def recursive_folders(name, args, search_roots):
     return folders or ["."]
 
 
-def reaches(name, args, here, raw, search_roots):
-    """Whether a command searches or lists the raw data from a folder above them."""
+def reaches(folders, here, raw):
+    """Whether an operation on a folder can reach the raw data below it."""
     return any("$" in folder or "`" in folder or inside(raw, path) or inside(raw.resolve(), path.resolve())
-               for folder in recursive_folders(name, args, search_roots) for _, path in expansions(folder, here))
+               for folder in folders for _, path in expansions(folder, here))
 
 
 def read_only(name, args):
@@ -351,16 +351,28 @@ def protected_change(matches, raw, named):
     return ""
 
 
-def literal_messages(args):
-    """Accept only message options and flags that cannot consume another argument."""
+def commit_scope(args):
+    """Select the snapshot Git will commit. Refuse paths and options that could select other contents."""
+    scope = "staged"
     values = iter(args)
     for arg in values:
         if arg in ("-m", "--message"):
             if next(values, None) is None:
-                return False
-        elif arg not in ("-q", "--quiet", "-a", "--all") and not arg.startswith(("-m", "--message=")):
-            return False
-    return True
+                return None
+        elif arg in ("-F", "--file"):
+            if next(values, None) != "-":
+                return None
+        elif arg == "--all":
+            scope = "commit_all"
+        elif arg in ("--quiet", "--verbose", "--signoff", "--no-edit", "-S", "--gpg-sign", "--no-gpg-sign"):
+            continue
+        elif not arg.startswith("--message="):
+            flags = re.fullmatch(r"-([aqvs]*)(m.*)?", arg)
+            if not flags or arg == "-" or (flags[2] == "m" and next(values, None) is None):
+                return None
+            if "a" in flags[1]:
+                scope = "commit_all"
+    return scope
 
 
 def raw_operation(simple, here, raw):
@@ -425,12 +437,12 @@ def literal_arguments(simple, patterns):
     return set()
 
 
-def recorded_text(simple, rest):
+def recorded_text(simple, scope):
     """Whether a command only records literal text: a commit message or the purpose of a session."""
     if REDIRECTS & set(simple):
         return False
     if simple[:2] == ["git", "commit"]:
-        return literal_messages(rest)
+        return scope is not None
     return simple[0] in ("python", "python3") and simple[1:3] == ["tools/ai_log.py", "purpose"]
 
 
@@ -466,7 +478,8 @@ def shell_refusal(command, cwd, raw, named, personal):
         literal = not any(EXPANDS.search(word) for word in (args if simple[0] in TESTS else simple))
         if literal and raw_operation(simple, here, raw):
             continue
-        message = literal and recorded_text(simple, rest)
+        scope = commit_scope(rest) if sub == "commit" else None
+        message = literal and recorded_text(simple, scope)
         output = file_output(simple[-3:], here)
         plain, operands = (simple[:-2], args[:-2]) if output else (simple, args)
         patterns, roots = search_arguments(operands, raw) if name in GREPS else (set(), [])
@@ -476,7 +489,7 @@ def shell_refusal(command, cwd, raw, named, personal):
         if personal and not message and any(mentions(w, here, raw, named) for i, w in enumerate(simple)
                                             if i not in skipped):
             return PERSONAL.format(named) + advice(commands, here, raw, named) + outside(here)
-        if personal and reaches(name, operands, here, raw, roots):
+        if personal and reaches(recursive_folders(name, operands, roots), here, raw):
             return PERSONAL.format(named) + RECURSIVE.format(named, raw.name)
         changed = targets(simple, name, operands, sub, here)
         if changed:
@@ -484,12 +497,20 @@ def shell_refusal(command, cwd, raw, named, personal):
                                       raw, named)
             if reason:
                 return reason + advice(commands, here, raw, named) + outside(here)
+        action = sub if name == "git" else name
+        if action in ("mv", "rm", "rmdir"):
+            paths = rest if name == "git" else operands
+            if action == "mv" and not any(arg.startswith(("-t", "--target-directory")) for arg in paths):
+                paths = paths[:-1]
+            if reaches(paths, here / (folder or "."), raw):
+                return "Do not move or remove a folder containing raw data."
         if name == "cd" and operands:
             here = here / os.path.expanduser(operands[-1])
         if sub == "commit" and git_root(here / (folder or ".")) == ROOT:
             if any(previous != "cd" for _, previous, _ in commands[:index]):
                 return "Run the commit as a separate command so the checks see the final staged files."
-            scope = "commit_all" if "--all" in rest or "a" in short_flags(rest) else "staged"
+            if scope is None:
+                return "Stage the files first, then run git commit -m MESSAGE without paths."
             found = check_project.problems(ROOT, scope)
             if found:
                 return ("The commit was stopped by tools/check_project.py. Review these issues with the researcher "
@@ -517,6 +538,10 @@ def refused(event, config):
     cwd = field(event, "cwd") or os.getcwd()
     raw, named, personal = ROOT / config["raw"], config["raw"], config.get("personal_data", True)
     if tool in SHELL:
+        if "workdir" in given:
+            if not field(given, "workdir").strip():
+                return "Check the command working directory."
+            cwd = (Path(cwd) / os.path.expanduser(given["workdir"])).resolve()
         command = shell_command(given.get("command", given.get("cmd")))
         if not command.strip() or "\x00" in command:
             return "The hook needs a shell command it can check."

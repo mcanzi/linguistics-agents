@@ -13,6 +13,8 @@ def header(path):
         line = table.readline(HEADER_LIMIT + 1)
         if len(line) > HEADER_LIMIT:
             raise ProjectError(f"{path.name} has a header longer than {HEADER_LIMIT} characters.")
+        if not line.strip():
+            raise ProjectError(f"Put the header of {path.name} on the first line.")
         separator = TABLES[path.suffix.lower()]
         if separator == "," and "," not in line and ";" in line:
             separator = ";"

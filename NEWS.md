@@ -1,5 +1,8 @@
 # linguistics-agents 0.4.0
 
+* Hooks check the command's working directory and block moves and deletions of folders containing raw data.
+  Commit checks reject file selections that can bypass the staged checks. Blank first lines in CSV and TSV
+  files and repeated keys in project settings stop the checks.
 * The plugin and skill are now called `linguistics-agents`, so they differ from the guidance edition
   `linguistics-research`. Install with `claude plugin install linguistics-agents@linguistics-agents`.
 * Hooks allow a new raw file to be imported with `mv -n` and checksums to be calculated with
