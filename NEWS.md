@@ -5,6 +5,8 @@
   files and repeated keys in project settings stop the checks.
 * The plugin and skill are now called `linguistics-agents`, so they differ from the guidance edition
   `linguistics-research`. Install with `claude plugin install linguistics-agents@linguistics-agents`.
+* New icons, without a logo in the README: a photo of a mountain at dusk for the plugin and of the sun
+  setting over a city for the guidance edition.
 * Hooks allow a new raw file to be imported with `mv -n` and checksums to be calculated with
   `workflow.py check --fingerprint`, also beside other commands. A refused import or checksum names the
   command the hook allows, and a refusal says when the command runs outside the project. Literal commit

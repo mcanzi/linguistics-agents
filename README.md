@@ -1,4 +1,4 @@
-# linguistics-agents <img src=".claude-plugin/icon.jpg" align="right" height="139" alt="linguistics-agents logo, three sifakas at a desk with a book and a laptop showing a waveform, with baobabs under the night sky" />
+# linguistics-agents
 
 Linguistics Agents helps linguists document a study and check whether someone else can reproduce its results.
 The skill guides your agent through the study. Your collaborators can run the project scripts without

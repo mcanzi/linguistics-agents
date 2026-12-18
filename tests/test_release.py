@@ -7,7 +7,7 @@ from inventory import local_links
 from tests.helpers import SKILL, environment, folder, project, run, snapshot
 
 REPOSITORY = SKILL.parents[1]
-ICON = REPOSITORY / ".claude-plugin/icon.jpg"
+ICON = REPOSITORY / ".claude-plugin/icon.png"
 REFUSED = (r"(?i:install|download|\b(npm|npx|pnpm|yarn|pipx?|uvx?|conda|mamba|brew|apt|renv|rig)\b|settings\.json"
            r"|\.mcp\.json|\.env\b|credential|\bhooks?\b|agents\.md|claude\.md|copilot-instructions|~/\.|sessionstart"
            r"|pretooluse|--allowedtools|&#|<https?://)|\$[A-Z_{(]")
@@ -69,9 +69,9 @@ class ReleaseTest(unittest.TestCase):
     def test_guidance_refuses_an_icon_of_another_format_or_a_missing_one(self):
         base = folder(self)
         env = environment(base)
-        png = base / "icon.png"
-        png.write_bytes(b"not a jpeg")
-        for icon in (png, base / "missing.jpg"):
+        jpeg = base / "icon.jpg"
+        jpeg.write_bytes(b"not a png")
+        for icon in (jpeg, base / "missing.png"):
             target = base / icon.stem
             done = run([REPOSITORY / "build_guidance.py", target, "--icon", icon], env)
             self.assertNotEqual(done.returncode, 0)

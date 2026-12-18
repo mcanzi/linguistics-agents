@@ -20,10 +20,10 @@ guides and headings that the guidance edition leaves out for this reason, and `t
 checks the built text for such words. The skill uses the task table from `SKILL.md` and the edition
 comparison from this repository's README. Edit the guidance introduction and README in `guidance/`.
 
-From this repository, build into a new directory using the amber logo from the guidance repository.
+From this repository, build into a new directory using the icon from the guidance repository.
 
 ```sh
-python3 build_guidance.py ../guidance-build --icon ../linguistics-research/.claude-plugin/icon.jpg
+python3 build_guidance.py ../guidance-build --icon ../linguistics-research/.claude-plugin/icon.png
 claude plugin validate ../guidance-build --profile directory --strict
 agentskills validate ../guidance-build/skills/linguistics-research
 ```
