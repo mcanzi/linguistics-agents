@@ -7,7 +7,15 @@ Explain what each installer does. Only the researcher runs commands that ask for
 
 ### With project tools
 
-Get explicit consent before installing R or selecting another version.
+Get explicit consent before installing R or selecting another version. The project tools need R 4.2 or later.
+Install the packages in a library that `Rscript --vanilla` can see outside the study's renv environment.
+
+```r
+install.packages(c("fs", "jsonlite", "processx", "digest", "zip", "curl", "stringi", "xml2"))
+```
+
+The hooks use fs, jsonlite and processx. The workflow uses digest for checksums and zip for archives.
+Reference checks use curl, stringi and xml2.
 
 ## Software
 
@@ -15,7 +23,7 @@ Get explicit consent before installing R or selecting another version.
 |---|---|---|
 | Git | project history | Run `xcode-select --install` on macOS, get Git for Windows from <https://git-scm.com> or use the Linux package manager (e.g. `sudo apt install git`). |
 | Python | analyses in Python | Use the command line tools on macOS. On Windows or Linux use <https://www.python.org/downloads/> or the package manager. |
-| R | analyses in R | <https://cloud.r-project.org> |
+| R | project tools and analyses in R | <https://cloud.r-project.org> |
 | renv | the R package versions of each project | `install.packages("renv")` in R |
 | Quarto | analysis documents and papers | <https://quarto.org/docs/get-started/> |
 | uv | Python projects and their package versions | [Installation instructions](https://docs.astral.sh/uv/getting-started/installation/) |
@@ -64,14 +72,14 @@ The researcher decides what each tool may remember. Leave memory settings unchan
 
 ### With project tools
 
-`new_project.py` writes the hook settings into the project. Review the hooks before granting trust.
+`new_project.R` writes the hook settings into the project. Review the hooks before granting trust.
 
 - Claude Code asks whether to trust the folder the first time it starts there.
 - Codex lists new hooks under `/hooks`, where the researcher reviews and trusts them.
 - Posit Assistant runs project hooks only in a trusted workspace.
 
 When the hooks work, the startup message gives the session ID and `ai_usage.csv` gains a row. If neither
-happens, check the steps above and that `python3 --version` works in the terminal the tool uses.
+happens, check the steps above and that `Rscript --version` works in the terminal the tool uses.
 
 ## Model and plan
 

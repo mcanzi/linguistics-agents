@@ -1,4 +1,4 @@
-"""references.py run as researchers run it, against a local resolver that answers like doi.org."""
+"""references.R run as researchers run it, against a local resolver that answers like doi.org."""
 import http.server
 import json
 import threading
@@ -44,7 +44,7 @@ class ReferencesTest(unittest.TestCase):
         self.server.answers[f"/{doi}"] = list(answers)
 
     def check(self, *args):
-        return run([self.root / "tools/references.py", "--resolver", self.url, *args], self.env, cwd=self.root)
+        return run([self.root / "tools/references.R", "--resolver", self.url, *args], self.env, cwd=self.root)
 
     def test_entries_are_compared_with_their_records(self):
         self.answer("10.1000/MATCH", (200, record("Über die ToBI-Konventionen", 2020), {}))
@@ -98,7 +98,7 @@ class ReferencesTest(unittest.TestCase):
 
     def test_unreachable_resolver(self):
         write(self.root / "paper/references.bib", "@article{a, title = {A}, doi = {10.1000/a}}")
-        done = run([self.root / "tools/references.py", "--resolver", "http://127.0.0.1:1/"], self.env,
+        done = run([self.root / "tools/references.R", "--resolver", "http://127.0.0.1:1/"], self.env,
                    cwd=self.root)
         self.assertEqual(done.returncode, 1)
         self.assertIn("a (10.1000/a): doi.org could not be reached (", done.stdout)

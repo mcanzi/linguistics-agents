@@ -18,7 +18,7 @@ The researcher replies, “Compare accent presence by speaking style.”
 Use uv and Python 3.9 or later.
 
 Review the steps and result IDs in `study.json`. From the project folder, run
-`python3 tools/workflow.py reproduce`.
+`Rscript --vanilla tools/run.R workflow reproduce`.
 
 `analysis/01_agreement.py` reads `data/raw/tobi_agreement.csv`. The dictionary in `data/data-dict.yaml`
 describes the simulated labels. The function in `src/agreement.py` counts matches for each pair.

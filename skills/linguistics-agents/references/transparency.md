@@ -19,9 +19,9 @@ entry or the Positron extension list cannot be parsed, check the warning and ver
 and the purpose is still empty, the hook asks the agent once to record it.
 
 ```sh
-python3 tools/ai_log.py purpose "fitting the duration models" --session ID
-python3 tools/ai_log.py add --tool "Claude.ai" --model "Claude Opus 5.5" --purpose "explaining a convergence warning"
-python3 tools/ai_log.py disclosure
+Rscript --vanilla tools/run.R ai_log purpose "fitting the duration models" --session ID
+Rscript --vanilla tools/run.R ai_log add --tool "Claude.ai" --model "Claude Opus 5.5" --purpose "explaining a convergence warning"
+Rscript --vanilla tools/run.R ai_log disclosure
 ```
 
 `purpose` without `--session` fills in the latest row. `add` records a session that no hook logged, such as a chat

@@ -1,4 +1,4 @@
-"""What the tests share: temporary folders, projects made with new_project.py, and the scripts run the way the
+"""What the tests share: temporary folders, projects made with new_project.R, and the scripts run the way the
 agents run them, as separate programs with JSON on standard input."""
 import json
 import os
@@ -10,7 +10,7 @@ import tempfile
 from pathlib import Path
 
 SKILL = Path(__file__).resolve().parents[1] / "skills" / "linguistics-agents"
-NEW_PROJECT = SKILL / "scripts" / "new_project.py"
+NEW_PROJECT = SKILL / "scripts" / "new_project.R"
 
 
 def writable_again(function, path, _):
@@ -35,12 +35,17 @@ def environment(home):
 
 
 def run(args, env, cwd=None, stdin=""):
-    return subprocess.run([sys.executable, *map(str, args)], input=stdin, capture_output=True, text=True,
+    script = Path(args[0])
+    if script.suffix == ".R":
+        command = [shutil.which("Rscript"), "--vanilla", script.with_name("run.R"), script.stem, *args[1:]]
+    else:
+        command = [sys.executable, *args]
+    return subprocess.run(list(map(str, command)), input=stdin, capture_output=True, text=True,
                           encoding="utf-8", env=env, cwd=cwd)
 
 
 def project(case, *flags, name="vowel_study"):
-    """A new project made with new_project.py, and the environment to run its tools in."""
+    """A new project made with new_project.R, and the environment to run its tools in."""
     base = folder(case)
     home = base / "home"
     home.mkdir()
@@ -53,7 +58,7 @@ def project(case, *flags, name="vowel_study"):
 
 def hook(root, env, harness, event):
     """Runs the project's hook as a tool does, with the event as JSON on standard input."""
-    return run([root / "tools" / "hook.py", harness], env, cwd=root, stdin=json.dumps({"cwd": str(root), **event}))
+    return run([root / "tools" / "hook.R", harness], env, cwd=root, stdin=json.dumps({"cwd": str(root), **event}))
 
 
 def git(root, env, *args):

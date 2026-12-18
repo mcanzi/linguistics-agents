@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/tools/hook.py\" claude-code",
+            "command": "Rscript --vanilla \"$CLAUDE_PROJECT_DIR/tools/run.R\" hook claude-code",
             "timeout": 30
           }
         ]
@@ -17,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/tools/hook.py\" claude-code",
+            "command": "Rscript --vanilla \"$CLAUDE_PROJECT_DIR/tools/run.R\" hook claude-code",
             "onFailure": "block",
             "timeout": 60
           }
@@ -29,7 +29,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/tools/hook.py\" claude-code",
+            "command": "Rscript --vanilla \"$CLAUDE_PROJECT_DIR/tools/run.R\" hook claude-code",
             "timeout": 30
           }
         ]

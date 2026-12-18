@@ -1,6 +1,7 @@
 import csv
 import json
 import os
+import subprocess
 import unittest
 
 from tests.helpers import configure, git, hook, project, run, write
@@ -37,6 +38,22 @@ def shell(command):
 
 
 class SessionStartTest(unittest.TestCase):
+    @unittest.skipIf(os.name == "nt", "uses the POSIX hook commands")
+    def test_installed_commands_in_a_folder_with_spaces(self):
+        root, env = project(self, "--harness", "codex", "--harness", "posit-assistant",
+                            "--harness", "claude-code", name="study with spaces")
+        env.update(CLAUDE_PROJECT_DIR=str(root), PA_PROJECT_DIR=str(root))
+        for path in (".codex/hooks.json", ".posit/assistant/settings.json", ".claude/settings.json"):
+            hooks = json.loads((root / path).read_text())["hooks"]
+            for event, expected in (("SessionStart", 0), ("PreToolUse", 2)):
+                payload = dict(shell("cat data/raw/test.csv"), cwd=str(root), session_id=path, hook_event_name=event)
+                command = hooks[event][0]["hooks"][0]["command"]
+                done = subprocess.run(["sh", "-c", command], cwd=root / "analysis", env=env,
+                                      input=json.dumps(payload), capture_output=True, text=True)
+                self.assertEqual(done.returncode, expected, done.stderr)
+                if expected:
+                    self.assertIn("personal data", done.stderr)
+
     def test_logs_the_session_once_and_tells_the_agent_its_id(self):
         root, env = project(self, "--harness", "claude-code")
         event = {"hook_event_name": "SessionStart", "session_id": "s1", "model": "claude-opus-5-5"}
@@ -79,7 +96,7 @@ class HookCase(unittest.TestCase):
         """A project whose session s1, the session of every tool call here, has started and has a purpose."""
         self.root, self.env = project(self)
         hook(self.root, self.env, "claude-code", {"hook_event_name": "SessionStart", "session_id": "s1"})
-        run([self.root / "tools" / "ai_log.py", "purpose", "tests", "--session", "s1"], self.env)
+        run([self.root / "tools" / "ai_log.R", "purpose", "tests", "--session", "s1"], self.env)
 
     def assertRefused(self, harness, event, refused=True):
         """Runs the hook on a tool call, checks that it was refused or allowed, and returns the reason given."""
@@ -156,7 +173,7 @@ class RawDataTest(HookCase):
                 self.assertRefused("codex", shell(command))
 
     def test_fingerprint_only_with_project_workflow(self):
-        command = "python3 tools/workflow.py check --fingerprint data/raw/speakers.csv"
+        command = "Rscript --vanilla tools/run.R workflow check --fingerprint data/raw/speakers.csv"
         for prefix, suffix in (("", ""), ("", " 2>&1 | tail -5"), ("ls && ", "; git status"),
                                (f"cd {self.root}; ", "")):
             self.assertRefused("claude-code", shell(prefix + command + suffix), False)
@@ -240,7 +257,7 @@ class RawDataTest(HookCase):
         configure(self.root, personal_data=False)
         self.check_commands("codex", True,
             "tee data/raw/speakers.csv", "cp README.md data/raw/speakers.csv",
-            "cp README.md tools/other.py", "cp README.md tools/hook.py", "echo x &> data/raw/speakers.csv")
+            "cp README.md tools/other.py", "cp README.md tools/hook.R", "echo x &> data/raw/speakers.csv")
 
     def test_malformed_tool_input_stops_the_check(self):
         for event in (tool_call([], path="data/raw"), tool_call("Read"), tool_call("Write", path=[])):
@@ -346,7 +363,7 @@ class RawDataTest(HookCase):
                 f"echo 'x\ncat <<'EOF'\n{remove}\nEOF")
 
     def test_session_purposes_are_literal_text(self):
-        purpose = 'python3 tools/ai_log.py purpose "moved the export into data/raw/" --session s1'
+        purpose = 'Rscript --vanilla tools/run.R ai_log purpose "moved the export into data/raw/" --session s1'
         self.assertRefused("claude-code", shell(purpose), False)
         self.check_commands("claude-code", True,
             purpose.replace("moved", "$(cat data/raw/speakers.csv)"), purpose + " > data/raw/new.csv",
@@ -364,16 +381,16 @@ class ToolsTest(HookCase):
         config = str(self.root / "tools" / "config.json")
         reason = self.assertRefused("claude-code", tool_call("Edit", file_path=config))
         self.assertIn("they edit tools/config.json themselves", reason)
-        self.assertRefused("posit-assistant", tool_call("edit", path="tools/hook.py"))
+        self.assertRefused("posit-assistant", tool_call("edit", path="tools/hook.R"))
         patch = "*** Begin Patch\n*** Update File: tools/config.json\n@@\n-true\n+false\n*** End Patch\n"
         self.assertRefused("codex", tool_call("apply_patch", command=patch))
         for command in ("sed -i '' 's/true/false/' tools/config.json", "echo '{}' > tools/config.json",
-                        "rm tools/hook.py", "cd tools && mv config.json old.json"):
+                        "rm tools/hook.R", "cd tools && mv config.json old.json"):
             self.assertRefused("claude-code", shell(command))
 
     def test_tools_still_run(self):
-        for command in ("python3 tools/check_project.py --all > output/check.txt",
-                        "python3 tools/ai_log.py disclosure", "cat tools/config.json"):
+        for command in ("Rscript --vanilla tools/run.R check_project --all > output/check.txt",
+                        "Rscript --vanilla tools/run.R ai_log disclosure", "cat tools/config.json"):
             self.assertRefused("claude-code", shell(command), False)
         self.assertRefused("claude-code", tool_call("Read", file_path=str(self.root / "tools" / "config.json")), False)
 
@@ -490,7 +507,7 @@ class CommitTest(HookCase):
         hook(self.root, self.env, "claude-code", {"hook_event_name": "SessionStart", "session_id": "s9"})
         self.stage("data/formants.csv", CLEAN)
         self.assertIn("without a purpose (s9)", self.commit().stderr)
-        run([self.root / "tools" / "ai_log.py", "purpose", "formant table", "--session", "s9"], self.env)
+        run([self.root / "tools" / "ai_log.R", "purpose", "formant table", "--session", "s9"], self.env)
         self.assertEqual(self.commit().returncode, 0)
 
     def test_commit_all_checks_the_tracked_changes_it_would_add(self):
@@ -577,7 +594,7 @@ class StopTest(unittest.TestCase):
         self.assertEqual(json.loads(done.stdout)["decision"], "block")
         self.assertIn("--session s4", json.loads(done.stdout)["reason"])
         self.assertEqual(self.stop("codex", "s4", stop_hook_active=True).stdout, "")
-        run([self.root / "tools" / "ai_log.py", "purpose", "data cleaning", "--session", "s4"], self.env)
+        run([self.root / "tools" / "ai_log.R", "purpose", "data cleaning", "--session", "s4"], self.env)
         self.assertEqual(self.stop("codex", "s4").stdout, "")
 
     def test_does_not_ask_when_nothing_changed(self):
@@ -589,9 +606,16 @@ class StopTest(unittest.TestCase):
 class BrokenInputTest(unittest.TestCase):
     def test_input_that_is_not_json(self):
         root, env = project(self)
-        done = run([root / "tools" / "hook.py", "codex"], env, cwd=root, stdin="not json")
+        done = run([root / "tools" / "hook.R", "codex"], env, cwd=root, stdin="not json")
         self.assertEqual(done.returncode, 1)
         self.assertIn("not JSON", done.stderr)
+
+    def test_conflicting_privacy_settings_block_the_tool(self):
+        root, env = project(self)
+        write(root / "tools/config.json", '{"raw":"data/raw","personal_data":false,"personal_data":true}')
+        done = hook(root, env, "codex", shell("cat data/raw/speakers.csv"))
+        self.assertEqual(done.returncode, 2)
+        self.assertIn("Repeated key in config.json", done.stderr)
 
     def test_a_missing_or_broken_config(self):
         root, env = project(self)
@@ -606,7 +630,7 @@ class BrokenInputTest(unittest.TestCase):
 
     def test_an_unknown_tool_name(self):
         root, env = project(self)
-        done = run([root / "tools" / "hook.py", "cursor"], env, cwd=root, stdin="{}")
+        done = run([root / "tools" / "hook.R", "cursor"], env, cwd=root, stdin="{}")
         self.assertEqual(done.returncode, 1)
         self.assertIn("Usage", done.stderr)
 

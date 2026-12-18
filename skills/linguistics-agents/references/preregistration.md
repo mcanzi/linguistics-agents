@@ -32,4 +32,4 @@ and show how the conclusion depends on the change.
 
 Use the [template](../assets/preregistration.csv). With permission to share it, include
 `preregistration.csv` in `files` in `study.json`. Copy the original IDs into `"hypotheses": ["H1", "H2"]`.
-Run `python3 tools/workflow.py check` to check IDs, row completeness, result links and dated decisions.
+Run `Rscript --vanilla tools/run.R workflow check` to check IDs, row completeness, result links and dated decisions.

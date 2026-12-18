@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$PA_PROJECT_DIR/tools/hook.py\" posit-assistant",
+            "command": "Rscript --vanilla \"$PA_PROJECT_DIR/tools/run.R\" hook posit-assistant",
             "timeout": 30
           }
         ]
@@ -17,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$PA_PROJECT_DIR/tools/hook.py\" posit-assistant",
+            "command": "Rscript --vanilla \"$PA_PROJECT_DIR/tools/run.R\" hook posit-assistant",
             "timeout": 60
           }
         ]
@@ -28,7 +28,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$PA_PROJECT_DIR/tools/hook.py\" posit-assistant",
+            "command": "Rscript --vanilla \"$PA_PROJECT_DIR/tools/run.R\" hook posit-assistant",
             "timeout": 30
           }
         ]

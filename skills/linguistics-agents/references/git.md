@@ -39,7 +39,7 @@ identifiers and large files before committing ([privacy.md](privacy.md)).
 
 ### With project tools
 
-Active hooks run `tools/check_project.py` before recognised commits. They cannot inspect files
+Active hooks run `tools/check_project.R` before recognised commits. They cannot inspect files
 staged later in the same command.
 
 ## What the agent does on its own
@@ -102,7 +102,7 @@ out of Git and go to an archive ([data.md](data.md), [fieldwork.md](fieldwork.md
 ### With project tools
 
 `tools/config.json` sets the commit size limit per file (`max_file_mb`, 50 by default).
-`python3 tools/workflow.py doctor` reports a project without a remote.
+`Rscript --vanilla tools/run.R workflow doctor` reports a project without a remote.
 
 ## Tags
 

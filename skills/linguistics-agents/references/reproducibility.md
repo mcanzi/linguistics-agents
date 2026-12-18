@@ -108,7 +108,7 @@ Before submission or handover, follow [replication.md](replication.md). Report m
 
 ### With project tools
 
-Review the inputs, steps and expected results in `study.json` and run `python3 tools/workflow.py reproduce`.
+Review the inputs, steps and expected results in `study.json` and run `Rscript --vanilla tools/run.R workflow reproduce`.
 
 ## Archiving
 

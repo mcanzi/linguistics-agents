@@ -19,7 +19,7 @@ the workflow warns you and continues with the same package and result checks.
 Add the folder containing `praat` to `PATH`.
 
 Review the steps and result IDs in `study.json`. From the project folder, run
-`python3 tools/workflow.py reproduce`.
+`Rscript --vanilla tools/run.R workflow reproduce`.
 
 The two R examples share a lockfile. If renv reports that the project is out of sync, check
 `renv::status()` in the restored project. This study leaves lme4 and its dependencies unused.

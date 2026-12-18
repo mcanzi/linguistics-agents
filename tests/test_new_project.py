@@ -8,7 +8,7 @@ from tests.helpers import NEW_PROJECT, SKILL, environment, folder, git, project,
 class NewProjectTest(unittest.TestCase):
     @unittest.skipIf(os.name == "nt", "creating symbolic links can require administrator rights")
     def test_setup_leaves_linked_targets_untouched(self):
-        for name in ("data/raw", "tools", ".codex", "tools/hook.py"):
+        for name in ("data/raw", "tools", ".codex", "tools/hook.R"):
             with self.subTest(name=name):
                 base = folder(self)
                 root = base / "study"
@@ -16,7 +16,7 @@ class NewProjectTest(unittest.TestCase):
                 mode = sample.stat().st_mode
                 link = root / name
                 link.parent.mkdir(parents=True)
-                link.symlink_to(sample if name.endswith(".py") else sample.parent)
+                link.symlink_to(sample if name.endswith(".R") else sample.parent)
                 done = run([NEW_PROJECT, root, "--update", "--harness", "codex"], environment(base))
                 self.assertIn("without links", done.stderr)
                 self.assertFalse((root / ".git").exists())
@@ -52,15 +52,15 @@ class NewProjectTest(unittest.TestCase):
     def test_unrelated_tool_is_never_installed_as_a_hook(self):
         base = folder(self)
         root = base / "study"
-        tool = write(root / "tools/hook.py", "other project")
+        tool = write(root / "tools/hook.R", "other project")
         for options in ([], ["--update"]):
             done = run([NEW_PROJECT, root, "--harness", "codex", *options], environment(base))
-            self.assertIn("tools/hook.py", done.stderr)
+            self.assertIn("tools/hook.R", done.stderr)
             self.assertEqual(tool.read_text(), "other project")
             self.assertFalse((root / ".codex/hooks.json").exists())
 
     def test_hard_links_keep_the_original_data_and_permissions(self):
-        for name in ("data/raw/sample", "tools/common.py"):
+        for name in ("data/raw/sample", "tools/common.R"):
             base = folder(self)
             original = write(base / "original", "keep")
             mode = original.stat().st_mode
@@ -88,7 +88,7 @@ class NewProjectTest(unittest.TestCase):
                          "date,tool,tool_version,model,skill_version,session,purpose\n")
         config = json.loads((root / "tools" / "config.json").read_text(encoding="utf-8"))
         self.assertEqual((config["raw"], config["personal_data"]), ("data/raw", True))
-        self.assertTrue((root / "tools" / "hook.py").read_text(encoding="utf-8").startswith(
+        self.assertTrue((root / "tools" / "hook.R").read_text(encoding="utf-8").startswith(
             "# From linguistics-agents "))
         for settings in (".claude/settings.json", ".codex/hooks.json"):
             hooks = json.loads((root / settings).read_text(encoding="utf-8"))["hooks"]
@@ -128,7 +128,7 @@ class NewProjectTest(unittest.TestCase):
         self.assertEqual(settings["model"], "opus")
         commands = [h["command"] for group in settings["hooks"]["Stop"] for h in group["hooks"]]
         self.assertEqual(commands[0], "echo done")
-        self.assertIn("tools/hook.py", commands[1])
+        self.assertIn('tools/run.R" hook claude-code', commands[1])
 
     def test_broken_settings_stop_the_setup_before_anything_is_written(self):
         base = folder(self)
@@ -159,14 +159,14 @@ class NewProjectTest(unittest.TestCase):
 
     def test_update_refreshes_the_tools_and_nothing_else(self):
         root, env = project(self, "--harness", "codex")
-        write(root / "tools" / "hook.py", "changed\n")
+        write(root / "tools" / "hook.R", "changed\n")
         write(root / "AGENTS.md", "Our own notes\n")
         run([NEW_PROJECT, root], env)
-        self.assertEqual((root / "tools" / "hook.py").read_text(encoding="utf-8"), "changed\n")
+        self.assertEqual((root / "tools" / "hook.R").read_text(encoding="utf-8"), "changed\n")
         done = run([NEW_PROJECT, root, "--update"], env)
-        self.assertIn("tools/hook.py", done.stdout.split("Updated: ")[1].splitlines()[0])
-        source = (SKILL / "scripts" / "hook.py").read_text(encoding="utf-8")
-        self.assertTrue((root / "tools" / "hook.py").read_text(encoding="utf-8").endswith(source))
+        self.assertIn("tools/hook.R", done.stdout.split("Updated: ")[1].splitlines()[0])
+        source = (SKILL / "scripts" / "hook.R").read_text(encoding="utf-8")
+        self.assertTrue((root / "tools" / "hook.R").read_text(encoding="utf-8").endswith(source))
         self.assertEqual((root / "AGENTS.md").read_text(encoding="utf-8"), "Our own notes\n")
 
     def test_raw_data_become_read_only(self):
@@ -191,16 +191,36 @@ class SettingsTest(unittest.TestCase):
         self.assertIn("label: " + json.dumps(title), dictionary)
         self.assertTrue((root / "README.md").read_text().startswith("# " + title))
 
-    def test_unrelated_hooks_stay_in_their_group(self):
+    def codex_settings(self):
         root, env = project(self, "--harness", "codex")
         path = root / ".codex/hooks.json"
         config = json.loads(path.read_text())
+        return root, env, path, config
+
+    def test_unrelated_hooks_stay_in_their_group(self):
+        root, env, path, config = self.codex_settings()
         extra = {"type": "command", "command": "echo research"}
         config["hooks"]["Stop"][0]["hooks"].append(extra)
         write(path, json.dumps(config))
         run([NEW_PROJECT, root, "--update"], env)
         groups = json.loads(path.read_text())["hooks"]["Stop"]
         self.assertIn(extra, [handler for group in groups for handler in group["hooks"]])
+
+    def test_update_replaces_only_the_previous_hook(self):
+        root, env, path, config = self.codex_settings()
+        hooks = config["hooks"]["Stop"][0]["hooks"]
+        hooks[0]["command"] = 'python3 "$(git rev-parse --show-toplevel)/tools/hook.py" codex'
+        other = {"type": "command", "command": "echo tools/hook.py codex"}
+        hooks.append(other)
+        write(path, json.dumps(config))
+        for _ in range(2):
+            done = run([NEW_PROJECT, root, "--update"], env)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            groups = json.loads(path.read_text())["hooks"]["Stop"]
+            handlers = [handler for group in groups for handler in group["hooks"]]
+            self.assertEqual(len(handlers), 2)
+            self.assertIn(other, handlers)
+            self.assertIn('tools/run.R" hook codex', handlers[-1]["command"])
 
     def test_invalid_hook_list_leaves_project_unchanged(self):
         root, env = project(self, "--harness", "codex")

@@ -11,7 +11,7 @@ class AiLogTest(unittest.TestCase):
         self.root, self.env = project(self)
 
     def log(self, *args):
-        return run([self.root / "tools" / "ai_log.py", *args], self.env, cwd=self.root)
+        return run([self.root / "tools" / "ai_log.R", *args], self.env, cwd=self.root)
 
     def table(self):
         return (self.root / "ai_usage.csv").read_text(encoding="utf-8")
@@ -55,11 +55,27 @@ class AiLogTest(unittest.TestCase):
 
     def test_do_not_rewrite_damaged_or_extended_logs(self):
         for text in ("", HEADER.rstrip() + ",notes\n", HEADER + "date,tool\n",
-                     HEADER + "date,tool,version,model,skill,id,purpose,extra\n"):
+                     HEADER + "date,tool,version,model,skill,id,purpose,extra\n",
+                     HEADER + '2026-12-14,Codex,,model,,a,"unfinished\n',
+                     HEADER + '2026-12-14,Codex,,model,,a,"cleaning"extra\n'):
             write(self.root / "ai_usage.csv", text)
             done = self.log("add", "--tool", "chat", "--model", "test", "--purpose", "coding")
             self.assertNotEqual(done.returncode, 0)
             self.assertEqual(self.table(), text)
+
+    def test_recording_a_session_preserves_quoted_fields_and_literal_na(self):
+        purpose = 'reviewed "vowels",\nincluding ä'
+        self.log("add", "--tool", "NA", "--model", "001", "--purpose", purpose)
+        self.log("add", "--tool", "chat", "--model", "test", "--purpose", "coding")
+        self.assertIn(',NA,,001,', self.table())
+        self.assertIn(',"reviewed ""vowels"",\nincluding ä"\n', self.table())
+
+    def test_invalid_log_options(self):
+        for args in (("disclosure", "--extra"), ("purpose", "test", "--session", "a", "--session", "b"),
+                     ("add", "--tool", "", "--model", "test", "--purpose", "coding")):
+            before = self.table()
+            self.assertNotEqual(self.log(*args).returncode, 0, args)
+            self.assertEqual(self.table(), before)
 
     def test_blank_purpose_cannot_erase_an_existing_one(self):
         self.log("add", "--tool", "chat", "--model", "test", "--purpose", "coding")

@@ -33,15 +33,15 @@ If your R version differs from the reference version, the workflow warns you and
 examples. Your version must support the recorded packages. The workflow applies the same checks to the results. Research projects and CI require the exact R version in `renv.lock`. The workflow
 never installs or switches R.
 
-From the repository root, choose a new folder outside any Git repository.
+After installing the [requirements](#requirements), choose a new folder outside any Git repository. Run these commands from the repository root.
 
 ```sh
-python3 skills/linguistics-agents/scripts/new_project.py ../accent-study --example agreement
+Rscript --vanilla skills/linguistics-agents/scripts/run.R new_project ../accent-study --example agreement
 cd ../accent-study
-python3 tools/workflow.py preview
-python3 tools/workflow.py doctor
-python3 tools/workflow.py check
-python3 tools/workflow.py reproduce
+Rscript --vanilla tools/run.R workflow preview
+Rscript --vanilla tools/run.R workflow doctor
+Rscript --vanilla tools/run.R workflow check
+Rscript --vanilla tools/run.R workflow reproduce
 ```
 
 Compare the agreement rates in `paper/paper.md` and `figures/agreement.svg` with `output/agreement.csv`.
@@ -59,7 +59,7 @@ For a study someone sent you, start from a trusted copy of this repository. Repl
 folder containing their `study.json` and `tools/config.json`.
 
 ```sh
-python3 skills/linguistics-agents/scripts/workflow.py preview ../study
+Rscript --vanilla skills/linguistics-agents/scripts/run.R workflow preview ../study
 ```
 
 The preview shows the files, package setup, command arguments in order and expected results. It works even
@@ -67,7 +67,7 @@ when the data are withheld. Review it locally because file names and arguments m
 scripts, hooks and package sources before trusting the project. Reproduction runs code with your permissions.
 The temporary folder keeps copies separate but cannot restrict what the code does.
 
-| Command after `python3 tools/workflow.py` | What it does |
+| Command after `Rscript --vanilla tools/run.R workflow` | What it does |
 |---|---|
 | `preview` | Reads the plan and settings without running study commands, restoring packages or opening input data. |
 | `doctor` | Checks project tools, requested hook settings and required programs. |
@@ -84,10 +84,10 @@ unknown result IDs and departures without a dated entry in `decisions.md`.
 To check [reported values](skills/linguistics-agents/references/writing.md#numbers-and-results), link passages
 of a rendered Markdown or text manuscript to CSV rows. The experiment example links the sample size, model
 estimates and sensitivity analysis. Try swapping the two percentages in a copy of `paper/paper.md` and run
-`python3 tools/workflow.py check`. It should flag both passages. The workflow checks only linked passages.
+`Rscript --vanilla tools/run.R workflow check`. It should flag both passages. The workflow checks only linked passages.
 Review the links and the interpretation yourself.
 
-`python3 tools/references.py` compares the title and year of each reference in `paper/*.bib` with its DOI
+`Rscript --vanilla tools/run.R references` compares the title and year of each reference in `paper/*.bib` with its DOI
 record at doi.org. Only the DOIs leave the computer.
 
 See [Reproduction and replication](skills/linguistics-agents/references/replication.md) for the study plan,
@@ -97,7 +97,7 @@ numeric tolerances, access restrictions, archive contents and independent review
 
 Active hooks flag common attempts to read personal raw files, alter raw data or commit sensitive columns.
 With the researcher's agreement, use `mv -n export.csv data/raw/` to import one new file on systems
-that support `-n`. Run `python3 tools/workflow.py check --fingerprint data/raw/export.csv` from the
+that support `-n`. Run `Rscript --vanilla tools/run.R workflow check --fingerprint data/raw/export.csv` from the
 project root to get its checksum without printing its contents.
 The checks inspect file names, commands and CSV and TSV headers. Recognised binary tables such as Excel
 and Parquet files require [researcher review](skills/linguistics-agents/references/privacy.md).
@@ -129,24 +129,19 @@ file access cannot run the local checks.
 
 ## Requirements
 
-The project scripts use Git and the Python standard library (3.9 or later). [Git](skills/linguistics-agents/references/git.md)
+The experimental scripts on this branch require R 4.2 or later, even for Python studies.
+Follow the [setup instructions](skills/linguistics-agents/references/setup.md) to install the R packages.
+See the [timing comparison](TIMINGS.md) with the Python version.
+
+[Git](skills/linguistics-agents/references/git.md)
 runs locally. To reproduce an R study, install R and renv. For a
 Python study, install uv. The data-dict command line tool (`uv tool install data-dict-yaml`) is optional.
 
 ## Installation
 
-You can install the skill without a GitHub account.
-
-### Claude Code
-
-```sh
-claude plugin marketplace add mcanzi/linguistics-agents
-claude plugin install linguistics-agents@linguistics-agents
-```
-
-### Copying the skill folder
-
-Copy the skill folder from a clone of the repository or extract it from the latest release of `linguistics-agents.zip`.
+For the experimental version, copy `skills/linguistics-agents` from this checkout to the
+destination below. If a copy is already installed, keep it separate. The published plugin and
+release zip still contain the Python version.
 
 | Tool or scope | Destination |
 |---|---|
@@ -155,19 +150,17 @@ Copy the skill folder from a clone of the repository or extract it from the late
 | A single project | `.agents/skills/` in the project |
 | GitHub Copilot | `.github/skills/` in the project |
 
-Codex and Posit Assistant share one copy. To install it from a clone, run these commands.
+Codex and Posit Assistant share one copy. To try the R scripts without changing an installation,
+run the [example commands](#example-studies) from this checkout. For an existing study, work on a
+copy and run the following command at the repository root.
 
 ```sh
-git clone https://github.com/mcanzi/linguistics-agents.git
-mkdir -p ~/.agents/skills
-cp -R linguistics-agents/skills/linguistics-agents ~/.agents/skills/
+Rscript --vanilla skills/linguistics-agents/scripts/run.R new_project ../study-copy --update
 ```
 
-### Claude.ai
-
-1. Download `linguistics-agents.zip` from the latest release.
-2. Turn on code execution under Settings > Capabilities.
-3. Upload the zip under Plugins > Add > Upload plugin, or under Customize > Skills in the older layout.
+Setup replaces the previous project hooks and keeps unrelated hooks, existing Markdown files and
+Python scripts. Review any old commands in the study instructions. Use `Rscript --vanilla tools/run.R`
+followed by the command name, for example `workflow check`.
 
 ## Project files
 
@@ -175,7 +168,7 @@ cp -R linguistics-agents/skills/linguistics-agents ~/.agents/skills/
 |---|---|
 | `AGENTS.md` and `README.md` | Project instructions and steps for collaborators |
 | `decisions.md` | Alternatives, agreed decisions, reasons, timing and deviations |
-| `ai_usage.csv` | Coding assistance, one row per session. Use `python3 tools/ai_log.py disclosure` to summarise it. |
+| `ai_usage.csv` | Coding assistance, one row per session. Use `Rscript --vanilla tools/run.R ai_log disclosure` to summarise it. |
 | `data/data-dict.yaml` | Definitions of derived tables and their columns. The examples also describe their simulated inputs. |
 | `study.json` | Input provenance, source files, commands and result IDs, added when the analysis is ready |
 | `tools/` | Scripts and settings. The researcher reviews privacy exceptions. |
@@ -201,7 +194,7 @@ produce Word, PDF or Markdown. To choose another format, pass `--manuscript word
 `--manuscript markdown` at setup. If you write directly in Word, check the numbers manually.
 Word cannot run inline R or Python code, and the workflow cannot check passages in `.docx` files.
 
-After updating the skill, ask the agent to run `new_project.py --update` to update the project tools.
+After updating the skill, ask the agent to run `Rscript --vanilla scripts/run.R new_project FOLDER --update` to update the project tools.
 
 ## Tests
 

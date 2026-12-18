@@ -55,7 +55,7 @@ to read personal raw files. For example, the hook can block `head data/raw/expor
 Shell checks cover common commands. A computed path can escape detection and an unfamiliar option can
 cause a refusal. Review the command before retrying.
 
-- `check_project.py` flags CSV and TSV headers such as `email` and `prolific_id`. It does not check the
+- `check_project.R` flags CSV and TSV headers such as `email` and `prolific_id`. It does not check the
   values. It flags recognised binary tables, including Excel and Parquet files, because it cannot inspect
   their contents. It also flags recordings when `personal_data` is true. Other formats can pass unchecked.
 - Only the researcher can approve a file for sharing. After checking the contents, including hidden sheets

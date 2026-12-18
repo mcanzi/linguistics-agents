@@ -66,7 +66,7 @@ Mark any source you could not open as unchecked. Leave the decision to cite it t
 
 ### With project tools
 
-`python3 tools/references.py` sends DOIs from `paper/*.bib` to doi.org. It compares titles and years
+`Rscript --vanilla tools/run.R references` sends DOIs from `paper/*.bib` to doi.org. It compares titles and years
 and lists missing, unregistered and unchecked DOIs. Review the identifiers before sending them.
 
 ## Glossed examples

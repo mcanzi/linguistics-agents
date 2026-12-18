@@ -29,7 +29,7 @@ Use relative paths and forward slashes. List each file once. Keep intermediate r
 libraries and frozen renders out of the sources. Save the reference outputs after the researcher verifies them.
 Declare figures as results if they should be compared. The workflow compares only listed results.
 
-Run `python3 tools/workflow.py check --fingerprint data/raw/example.csv` to calculate an input checksum.
+Run `Rscript --vanilla tools/run.R workflow check --fingerprint data/raw/example.csv` to calculate an input checksum.
 For restricted inputs the researcher runs this locally with neutral file names. Keep the identity key separate.
 When data change, investigate the difference. Update the version, reason, checksum and affected results together
 only after agreement.
@@ -43,16 +43,16 @@ step that produced it. Check row order, units, numerical tolerances and figures.
 
 ### With project tools
 
-1. From a trusted copy of the skill, run `python3 scripts/workflow.py preview FOLDER` with the study folder.
+1. From a trusted copy of the skill, run `Rscript --vanilla scripts/run.R workflow preview FOLDER` with the study folder.
    The preview reads the settings and plan without running the project's tools or opening the input data.
    Inspect the package sources, commands, scripts and hooks before trusting the project. They run with your
    permissions even in a temporary folder. For confidential studies, have the researcher preview and run
    the workflow locally and share a reviewed report. File names and command arguments can identify people.
-2. Run `python3 tools/workflow.py doctor` to check programs and hook configuration. Confirm activation
+2. Run `Rscript --vanilla tools/run.R workflow doctor` to check programs and hook configuration. Confirm activation
    separately in the host application. Ask before installing software or switching R versions.
-3. Run `python3 tools/workflow.py check`. Without a study plan this checks project files only. A complete plan
+3. Run `Rscript --vanilla tools/run.R workflow check`. Without a study plan this checks project files only. A complete plan
    needs the listed inputs, reference outputs and a record of analytic decisions.
-4. Run `python3 tools/workflow.py reproduce`. The workflow copies sources and inputs to a new temporary directory,
+4. Run `Rscript --vanilla tools/run.R workflow reproduce`. The workflow copies sources and inputs to a new temporary directory,
    restores R packages from available libraries and the lock using renv, and creates a Python environment with
    `uv sync --locked` for Python studies. Use `Rscript` with normal profile loading and `python` for scripts.
    Keep external software versions in the README. Those programs must be installed separately.
@@ -80,17 +80,17 @@ a fresh folder and check the results again. Use the [archiving guide](reproducib
 
 ### With project tools
 
-Run `python3 tools/workflow.py archive` to inspect the proposed list. Supply `LICENSE` and the project's
+Run `Rscript --vanilla tools/run.R workflow archive` to inspect the proposed list. Supply `LICENSE` and the project's
 README. Review the decision log, AI log, settings, dictionary, input names and every file listed in the plan.
 The archive includes every listed file outside the configured raw folder, even if Git ignores it.
 The workflow checks those files for possible personal data. Review their contents before sharing.
 The archive omits raw files except for the simulated inputs supplied with the examples. For these,
-`new_project.py` records the original paths and checksums under `example_inputs` in `tools/config.json`.
+`new_project.R` records the original paths and checksums under `example_inputs` in `tools/config.json`.
 Both must match and personal data mode must be off.
 The plan itself is included, so use neutral identifiers. Include approved registration and instrument records
 in `files`. Record access instructions for omitted data. Resolve missing consent or licensing before sharing.
 
-Run `python3 tools/workflow.py archive --output study.zip` to create a new local file. No upload takes place.
+Run `Rscript --vanilla tools/run.R workflow archive --output study.zip` to create a new local file. No upload takes place.
 [reproducibility.md](reproducibility.md#archiving) says where to upload it.
 Extract it elsewhere and repeat the reproduction command. For restricted studies the authorised researcher
 supplies the omitted inputs. Provide a separate simulated example with its own checksums and expected results.
@@ -111,7 +111,7 @@ State exactly which run reproduced the findings and which only tested the code.
 
 ### With project tools
 
-In a separate copy run `python3 tools/workflow.py archive --anonymous` to locate Git names, emails,
+In a separate copy run `Rscript --vanilla tools/run.R workflow archive --anonymous` to locate Git names, emails,
 remote owners, home paths, citation authors and terms supplied with `--hide`. Review unreadable files manually.
 
 ## Independent usability trial

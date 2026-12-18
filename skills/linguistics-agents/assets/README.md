@@ -26,11 +26,11 @@ List the software and versions the analysis needs. See {{lock}} for the package 
 List the commands in order and the expected outputs. Record them in `study.json` with the input checksums.
 Identify which registered hypotheses and manuscript passages the workflow checks and which need manual review.
 
-From a trusted copy of the skill, run `python3 scripts/workflow.py preview FOLDER` with this project's path.
+From a trusted copy of the skill, run `Rscript --vanilla scripts/run.R workflow preview FOLDER` with this project's path.
 Inspect the listed commands, source files, package sources and project tools before running them.
-Run `python3 tools/workflow.py doctor` and `python3 tools/workflow.py check` from this folder.
-After reviewing the code, use `python3 tools/workflow.py reproduce` to compare the new results with the saved ones.
-Use `python3 tools/workflow.py archive` to list the files for the archive. Review all listed files before sharing.
+Run `Rscript --vanilla tools/run.R workflow doctor` and `Rscript --vanilla tools/run.R workflow check` from this folder.
+After reviewing the code, use `Rscript --vanilla tools/run.R workflow reproduce` to compare the new results with the saved ones.
+Use `Rscript --vanilla tools/run.R workflow archive` to list the files for the archive. Review all listed files before sharing.
 
 ## Data
 
@@ -42,4 +42,4 @@ Describe the licence for this project.
 
 ## AI use
 
-Describe each tool and its purpose. Run `python3 tools/ai_log.py disclosure` to summarise `ai_usage.csv`.
+Describe each tool and its purpose. Run `Rscript --vanilla tools/run.R ai_log disclosure` to summarise `ai_usage.csv`.

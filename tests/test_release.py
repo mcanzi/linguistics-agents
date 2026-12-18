@@ -1,4 +1,4 @@
-"""The release files name the version of the skill that new_project.py writes into each project."""
+"""The release files name the version of the skill that new_project.R writes into each project."""
 import json
 import shutil
 import unittest

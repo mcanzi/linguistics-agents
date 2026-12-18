@@ -23,4 +23,4 @@ The researcher fills this in, and the agent keeps it current.
 - `decisions.md` records each analytic decision with its date, reason and who made it.
 - `data/data-dict.yaml` describes every derived data table, column by column.
 - `ai_usage.csv` records the tool, version, models and purpose of each session.
-- `tools/` holds the checks and hooks. Run `python3 tools/workflow.py check` to check the project.
+- `tools/` holds the checks and hooks. Run `Rscript --vanilla tools/run.R workflow check` to check the project.

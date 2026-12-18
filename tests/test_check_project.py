@@ -10,7 +10,7 @@ class CheckProjectTest(unittest.TestCase):
         self.root, self.env = project(self)
 
     def check(self, *args):
-        return run([self.root / "tools" / "check_project.py", *args], self.env, cwd=self.root)
+        return run([self.root / "tools" / "check_project.R", *args], self.env, cwd=self.root)
 
     @unittest.skipIf(os.name == "nt", "creating symbolic links can require administrator rights")
     def test_linked_table_cannot_pass_as_a_staged_header(self):
@@ -126,13 +126,13 @@ class CheckProjectTest(unittest.TestCase):
         validator.chmod(validator.stat().st_mode | stat.S_IEXEC)
         env = dict(self.env, PATH=f"{bin_folder}{os.pathsep}{self.env['PATH']}")
         git(self.root, self.env, "add", "data/data-dict.yaml")
-        done = run([self.root / "tools" / "check_project.py"], env, cwd=self.root)
+        done = run([self.root / "tools" / "check_project.R"], env, cwd=self.root)
         self.assertEqual(done.returncode, 1)
         self.assertIn("tables must be a list", done.stdout)
 
     def test_outside_a_git_repository_gives_a_plain_error(self):
         (self.root / ".git").rename(self.root / "not-git")
-        done = run([self.root / "tools" / "check_project.py"], dict(self.env, GIT_CEILING_DIRECTORIES=str(
+        done = run([self.root / "tools" / "check_project.R"], dict(self.env, GIT_CEILING_DIRECTORIES=str(
             self.root.parent)), cwd=self.root)
         self.assertNotEqual(done.returncode, 0)
         self.assertIn("git failed", done.stderr)

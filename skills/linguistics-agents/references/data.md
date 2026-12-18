@@ -134,7 +134,7 @@ The researcher installs the tool with `uv tool install data-dict-yaml`.
 
 ### With project tools
 
-`check_project.py` runs `validate-spec` when available. It checks derived table names and compares
+`check_project.R` runs `validate-spec` when available. It checks derived table names and compares
 CSV and TSV headers with the dictionary. Other recognised formats require [review](privacy.md).
 
 ## Comparing versions of a table

@@ -1,5 +1,13 @@
 # linguistics-agents 0.4.0
 
+## Experimental R branch
+
+* Project setup, hooks, session logs and study checks run with `Rscript --vanilla`.
+  See the [requirements](README.md#requirements) and [execution times](TIMINGS.md).
+  The Python test suite runs the R tools as separate processes.
+
+## Released changes
+
 * The plugin and skill are now called `linguistics-agents`, so they differ from the guidance edition
   `linguistics-research`. Install with `claude plugin install linguistics-agents@linguistics-agents`.
 * Hooks allow a new raw file to be imported with `mv -n` and checksums to be calculated with

@@ -23,12 +23,12 @@ The reference run used R 4.6.2 with renv and Quarto 1.10.19. If you use another 
 the workflow warns you and continues with the same package and result checks.
 
 Review the steps and result IDs in `study.json`. From the project folder, run
-`python3 tools/workflow.py reproduce`.
+`Rscript --vanilla tools/run.R workflow reproduce`.
 
 `paper/paper.qmd` runs `analysis/01_models.R` from the project root and renders `paper/paper.md`.
 The script reads `data/raw/lexical_decision.csv`, described in `data/data-dict.yaml`, and uses
 `R/bars.R` to draw `figures/sensitivity.svg`.
 Compare the two rows of `output/sensitivity.csv`. Does including P01 change the direction of the estimate?
 
-In a copy of the project, swap the two percentages in `paper/paper.md` and run `python3 tools/workflow.py check`.
+In a copy of the project, swap the two percentages in `paper/paper.md` and run `Rscript --vanilla tools/run.R workflow check`.
 The report should name both affected claims. The links in `study.json` specify the rows and rounding to check.

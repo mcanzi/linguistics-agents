@@ -2,7 +2,7 @@ name: check
 
 on:
   push:
-    branches: [main]
+    branches: [main, r-scripts]
   pull_request:
   release:
     types: [published]
@@ -29,6 +29,19 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: ${{ matrix.python }}
+      - &lock
+        run: cp skills/linguistics-agents/assets/examples/renv.lock .
+      - &setup-r
+        uses: r-lib/actions/setup-r@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2
+        with:
+          r-version: renv
+      - &packages
+        name: Install project tools
+        shell: Rscript {0}
+        run: |
+          packages <- c("fs", "jsonlite", "processx", "digest", "zip", "curl", "stringi", "xml2", "renv")
+          install.packages(packages)
+          stopifnot(all(vapply(packages, requireNamespace, logical(1), quietly = TRUE)))
       - run: python inventory.py --check
       - run: python -m unittest
       - if: matrix.os == 'ubuntu-latest' && matrix.python == '3.x'
@@ -42,10 +55,9 @@ jobs:
     timeout-minutes: 45
     steps:
       - *checkout
-      - run: cp skills/linguistics-agents/assets/examples/renv.lock .
-      - uses: r-lib/actions/setup-r@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2
-        with:
-          r-version: renv
+      - *lock
+      - *setup-r
+      - *packages
       - name: Install Quarto and Praat
         working-directory: ${{ runner.temp }}
         run: |
@@ -61,7 +73,6 @@ jobs:
       - name: Restore the shared R library
         shell: Rscript {0}
         run: |
-          install.packages("renv")
           renv::restore(library = .libPaths()[1], repos = getOption("repos"), prompt = FALSE, strict = TRUE)
       - name: Reproduce the experiment and vowels archives
         env:

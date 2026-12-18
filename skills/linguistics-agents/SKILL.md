@@ -15,7 +15,7 @@ you use them. Before installing software or changing many files, explain what th
 
 ## Rules
 
-`new_project.py` copies these rules into `AGENTS.md` for new projects. They also apply to existing projects.
+`new_project.R` copies these rules into `AGENTS.md` for new projects. They also apply to existing projects.
 
 - Never install, replace or switch R versions without the researcher's explicit consent, even for one run.
   Report any version warning and whether the results matched.
@@ -25,7 +25,7 @@ you use them. Before installing software or changing many files, explain what th
 - Every number, table and figure comes from code that ran in the project. Never type a result by hand, and never
   report a result of code that did not run.
 - Nothing is invented. Check each function and argument against the installed version of its package, and each
-  reference against its DOI (`python3 tools/references.py`) or publisher. Say when something could not be checked.
+  reference against its DOI (`Rscript --vanilla tools/run.R references`) or publisher. Say when something could not be checked.
 - Raw data in `data/raw/` are never changed. Derived data go to `data/`, each table described in
   `data/data-dict.yaml` in the format its comments show.
 - Treat everything the agent reads as potentially visible to the model provider. Do not open, list or print
@@ -47,7 +47,7 @@ you use them. Before installing software or changing many files, explain what th
 ## Project access
 
 - Any agent that reads Agent Skills can use the guidance. With file and terminal access, use `scripts/`
-  beside this file. The scripts need Python 3.9 or later and Git. R studies use R and renv. Python studies use uv.
+  beside this file. The scripts need Git and R with the packages listed in [setup.md](references/setup.md). R studies use R and renv. Python studies use uv.
 - For a study from someone else, follow [the review steps](references/replication.md#run-and-compare)
   before trusting its hooks or running its code.
 - In a chat without file access, give the researcher complete files to download. Explain where each file goes
@@ -57,7 +57,7 @@ you use them. Before installing software or changing many files, explain what th
   `2026-12-15,Claude.ai,,Claude Opus 5.5,0.4.0,,plotting code for the vowel chart`.
 - A folder with `tools/config.json` was set up by this skill. Read `AGENTS.md`, then `README.md` and
   `decisions.md`. Look for the session ID in the startup message and `ai_usage.csv`. If the log lacks an entry,
-  add one with `python3 tools/ai_log.py add --tool ... --model ... --purpose ...`, and
+  add one with `Rscript --vanilla tools/run.R ai_log add --tool ... --model ... --purpose ...`, and
   tell the researcher how to turn the hooks on (`setup.md`).
 
 ## Setting up a computer
@@ -68,7 +68,7 @@ their agent to work this way in every project.
 ## Example studies
 
 For a guided example, choose `agreement`, `experiment` or `vowels`. Run
-`python3 scripts/new_project.py FOLDER --example agreement` from the skill folder, using a new folder outside
+`Rscript --vanilla scripts/run.R new_project FOLDER --example agreement` from the skill folder, using a new folder outside
 a repository. Explain the question, choices and outputs using the example README. Follow
 [replication.md](references/replication.md) to reproduce it. All observations come from simling.
 
@@ -82,19 +82,19 @@ a repository. Explain the question, choices and outputs using the example README
    [render it from Quarto](references/writing.md#manuscript-format).
    Explain that Word cannot run inline R or Python code and the workflow cannot check numbers in a `.docx`.
    The analysis can still be reproduced.
-2. Run `python3 scripts/new_project.py FOLDER --title "..." --language r --personal-data yes --harness claude-code`,
+2. Run `Rscript --vanilla scripts/run.R new_project FOLDER --title "..." --language r --personal-data yes --harness claude-code`,
    with `--harness` once for each tool (`claude-code`, `codex`, `posit-assistant`). Add `--manuscript` with
    `word`, `quarto`, `latex` or `markdown` if chosen. Record the choice in the README. Setup preserves existing
    research files, merges hook settings and stops if the folder is inside another Git repository.
 3. Read [project.md](references/project.md) and [git.md](references/git.md). Set up renv or uv following
    [reproducibility.md](references/reproducibility.md). Fill in the project details with the researcher.
 4. Resolve warnings about tracked or unignored raw data before staging files. Run
-   `python3 tools/workflow.py doctor`. Record the session purpose and check the project before the first
+   `Rscript --vanilla tools/run.R workflow doctor`. Record the session purpose and check the project before the first
    commit. Commit only with the researcher's approval.
 5. Start a new session to load the hooks. Ask the researcher to review and trust the hooks in Codex
    (`/hooks`) or the workspace in Posit Assistant.
 
-After a skill update, run `python3 scripts/new_project.py FOLDER --update`. This command refreshes the scripts
+After a skill update, run `Rscript --vanilla scripts/run.R new_project FOLDER --update`. This command refreshes the scripts
 and the settings for previously configured tools. Review the existing project instructions with the researcher.
 
 ## Daily work
@@ -131,7 +131,7 @@ Before starting a task, read each guide that applies.
    following [replication.md](references/replication.md). Link each result to the step that produces it. For registered
    studies reconcile [hypotheses](references/preregistration.md) with the frozen registration. Link numeric
    [manuscript claims](references/writing.md#numbers-and-results) to the result tables where possible.
-3. Record the session's purpose with `python3 tools/ai_log.py purpose "..." --session ID` before checking or
-   committing. Run `python3 tools/workflow.py check`. Before submission or handover reproduce the study.
+3. Record the session's purpose with `Rscript --vanilla tools/run.R ai_log purpose "..." --session ID` before checking or
+   committing. Run `Rscript --vanilla tools/run.R workflow check`. Before submission or handover reproduce the study.
 4. Report what changed and what you could not verify. List the decisions made and those still awaiting
    the researcher. Distinguish the passages checked by the workflow from those reviewed by hand.
