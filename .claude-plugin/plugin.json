@@ -1,5 +1,5 @@
 {
-  "icon": "./.claude-plugin/icon.jpg",
+  "icon": "./.claude-plugin/icon.png",
   "name": "linguistics-agents",
   "version": "0.4.0",
   "description": "Sets up linguistics projects with Git, package versions, data dictionaries and a log of AI use. Helps coding agents protect raw and personal data. Includes guides to statistics, writing papers, phonetics, experiments, fieldwork and typology.",

@@ -86,7 +86,7 @@ metadata:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("destination", type=Path)
-    parser.add_argument("--icon", type=Path, required=True, help="the guidance edition JPEG")
+    parser.add_argument("--icon", type=Path, required=True, help="the guidance edition PNG")
     args = parser.parse_args()
     try:
         build(args.destination, args.icon)
