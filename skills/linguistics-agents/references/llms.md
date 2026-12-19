@@ -15,6 +15,23 @@ unclear. Define the sampling frame, unit, target language, exclusions, label set
 Agree on a separate validation sample before tuning prompts. Save the exact instructions, examples, message order,
 template, output schema and prompt version in a file. Keep restricted material in approved storage.
 
+## Evaluation sample
+
+Record which documents supplied examples, which guided prompt changes and which remained
+unseen during development. Check for repeated passages and translations across these sets.
+If the provider's training material is unknown, describe what overlap could be checked.
+A reserved test set establishes separation from local tuning only.
+
+For a task with several decisions, evaluate each step and the complete sequence.
+Ku et al. (2007, table 6, [annotation sources](annotation.md#sources)) compared opinion detection
+with detection plus polarity. Applying their distinction to model labels, report classification
+among detected cases alongside the number missed at the first step. State how disagreement in
+the [reference labels](annotation.md#reference-labels) changed the eligible set.
+
+Check [tokenisation by language](multilingual.md#comparing-tokenisers) when a common input
+limit might leave different amounts of context. Record which inputs were truncated and compare
+errors on complete and truncated inputs separately.
+
 ## During collection
 
 Write the run record from the calling code. Save the provider, endpoint, exact model revision when supplied, date,

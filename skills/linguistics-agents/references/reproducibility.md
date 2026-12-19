@@ -136,7 +136,12 @@ and data under CC BY 4.0, but the consent forms, the data's sources and the rese
 ## Sources
 
 - Meteyard, L., & Davies, R. A. I. (2020). Best practice guidance for linear mixed-effects models in psychological
-  science. *Journal of Memory and Language*, 112, 104092. <https://doi.org/10.1016/j.jml.2020.104092>
+  science. Journal of Memory and Language, 112, 104092. <https://doi.org/10.1016/j.jml.2020.104092>
+- Wilson, G., Bryan, J., Cranston, K., Kitzes, J., Nederbragt, L., & Teal, T. K. (2017). Good enough practices in
+  scientific computing. PLOS Computational Biology, 13(6), e1005510. <https://doi.org/10.1371/journal.pcbi.1005510>
+
+## Technical references
+
 - Posit. Managing execution (Quarto). <https://quarto.org/docs/projects/code-execution.html>
 - Citation File Format. <https://citation-file-format.github.io/>
 - Zenodo help. Creating a new upload. <https://help.zenodo.org/docs/deposit/create-new-upload/>
@@ -145,5 +150,3 @@ and data under CC BY 4.0, but the consent forms, the data's sources and the rese
 - Zenodo help. Enabling a repository. <https://help.zenodo.org/docs/vcs/enable-repository/>
 - GitHub Docs. Referencing and citing content.
   <https://docs.github.com/en/repositories/archiving-a-github-repository/referencing-and-citing-content>
-- Wilson, G., Bryan, J., Cranston, K., Kitzes, J., Nederbragt, L., & Teal, T. K. (2017). Good enough practices in
-  scientific computing. *PLOS Computational Biology*, 13(6), e1005510. <https://doi.org/10.1371/journal.pcbi.1005510>

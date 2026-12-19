@@ -13,6 +13,10 @@ an agent or an AI account.
 
 Choose one edition. The skills are named after their repositories.
 
+Both editions cover eye tracking, pupillometry and EEG, including ERP analysis. The guides
+link research decisions to methods papers. For example, the ERP guide explains how to choose
+electrodes and a time window for an N400 study.
+
 ## Example studies
 
 Ask the agent, “Walk me through the simling agreement example. Explain how the rule labels a word, then reproduce

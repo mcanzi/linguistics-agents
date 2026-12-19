@@ -7,6 +7,15 @@ Tag the commit when data collection starts (`git tag data-collection-1`), and re
 any later change to the experiment in `decisions.md`. Use a seed in the code that generates stimulus lists and handles
 randomisation and counterbalancing. Large stimulus files, such as audio and video, go to the archive with the data.
 
+## Counterbalancing
+
+For two versions of an item, put one version on each of two lists and reverse the assignment
+for the next item. Check the counts per condition within each list and per item across lists.
+Repeat the check after exclusions. If items recur, record exposure order and examine whether
+the contrast changes after the first presentation. For a [visual world study](eye_tracking.md#visual-world-design),
+balance target position independently of sentence condition (Ito & Knoeferle, 2023, Assignment
+of item–condition combinations to lists and counterbalancing, [sources](eye_tracking.md#sources)).
+
 ## Software
 
 | Software | Runs | Notes |
@@ -64,35 +73,42 @@ Open Science keeps a list at <https://cos.io/rr>.
 - The paper reports how many participants and trials each criterion removed.
 - Platform IDs are replaced by project codes in the first script ([privacy.md](privacy.md)). Payment and
   communication stay on the platform.
-- Pilot data are kept apart from the main data and are not analysed with them.
+- Identify pilot observations and specify whether they enter the analysis and what decisions they informed.
 
-## Eye tracking
+## Accuracy and response times
 
-Keep the tracker's own files (EyeLink `.edf`, Tobii exports) unchanged in `data/raw/`, and convert them with the
-manufacturer's tools or a documented package. Record the sampling rate, the calibration accuracy, how blinks and
-track loss were handled, and how interest areas were defined. Each of these choices goes into `decisions.md`.
+Define when the clock starts and stops. Decide how to count anticipations, late responses,
+omissions and incorrect responses for each outcome. Report the denominator for accuracy and
+the number of trials entering the response time analysis separately. If only correct trials
+enter that analysis, the contrast concerns responses that met the accuracy criterion.
 
-## EEG
+Kappenman et al. (2021, section 2.4, [ERP sources](eeg.md#sources)) illustrate the distinction.
+They calculated accuracy within the response window before EEG rejection. Their word pair
+task allowed longer responses than their visual search task. They chose the limits from
+observed distributions. Describe that choice as exploratory if made on the current data.
 
-Store EEG data in the Brain Imaging Data Structure (EEG-BIDS). Use its folder layout, store the recordings in a
-standard format such as BrainVision or EDF, and include sidecar files that describe the recording, the channels, the
-electrodes and the events. A dataset in BIDS can be checked by a validator and read by analysis tools such as
-MNE-Python and EEGLAB. Preprocessing has many choices (filters, reference, artefact rejection, epochs). Fix them in
-advance or record them, with the software versions.
+## Physiological recordings
+
+For a combined study, map the same trial and stimulus events to each recording. Report the
+numbers usable for each outcome and the intersection used for joint analyses.
+
+- [Eye tracking](eye_tracking.md) covers validation, data loss, reading and visual world studies.
+- [Pupillometry](pupillometry.md) covers lighting, blink reconstruction, baselines and time courses.
+- [EEG and ERP](eeg.md) covers synchronisation, artefacts, component measurement and EEG-BIDS.
 
 ## Sources
+
+- Bochynska, A., Keeble, L., Halfacre, C., Casillas, J. V., Champagne, I.-A., Chen, K., Röthlisberger, M.,
+  Buchanan, E. M., & Roettger, T. B. (2023). Reproducible research practices and transparency across linguistics.
+  Glossa Psycholinguistics, 2(1), 18. <https://doi.org/10.5070/G6011239>
+- Bridges, D., Pitiot, A., MacAskill, M. R., & Peirce, J. W. (2020). The timing mega-study: Comparing a range of
+  experiment generators, both lab-based and online. PeerJ, 8, e9414. <https://doi.org/10.7717/peerj.9414>
+- Roettger, T. B. (2019). Researcher degrees of freedom in phonetic research. Laboratory Phonology, 10(1), 1.
+  <https://doi.org/10.5334/labphon.147>
+
+## Technical references
 
 - de Leeuw, J. R., et al. jsPsych documentation: data and plugins.
   <https://www.jspsych.org/latest/overview/data/>
 - Zehr, J., & Schwarz, F. (2018). PennController for Internet Based Experiments (IBEX).
   <https://doi.org/10.17605/OSF.IO/MD832>
-- Pernet, C. R., Appelhoff, S., Gorgolewski, K. J., Flandin, G., Phillips, C., Delorme, A., & Oostenveld, R.
-  (2019). EEG-BIDS, an extension to the brain imaging data structure for electroencephalography. *Scientific
-  Data*, 6, 103. <https://doi.org/10.1038/s41597-019-0104-8>
-- Bochynska, A., Keeble, L., Halfacre, C., Casillas, J. V., Champagne, I.-A., Chen, K., Röthlisberger, M.,
-  Buchanan, E. M., & Roettger, T. B. (2023). Reproducible research practices and transparency across linguistics.
-  *Glossa Psycholinguistics*, 2(1), 18. <https://doi.org/10.5070/G6011239>
-- Bridges, D., Pitiot, A., MacAskill, M. R., & Peirce, J. W. (2020). The timing mega-study: Comparing a range of
-  experiment generators, both lab-based and online. *PeerJ*, 8, e9414. <https://doi.org/10.7717/peerj.9414>
-- Roettger, T. B. (2019). Researcher degrees of freedom in phonetic research. *Laboratory Phonology*, 10(1), 1.
-  <https://doi.org/10.5334/labphon.147>

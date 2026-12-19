@@ -117,11 +117,14 @@ the project, or to each release of a GitHub or GitLab repository ([reproducibili
 
 ## Sources
 
-- Chacon, S., & Straub, B. (2014). Getting started: First-time Git setup. In *Pro Git* (2nd ed.).
+- Wilson, G., Bryan, J., Cranston, K., Kitzes, J., Nederbragt, L., & Teal, T. K. (2017). Good enough practices in
+  scientific computing. PLOS Computational Biology, 13(6), e1005510. <https://doi.org/10.1371/journal.pcbi.1005510>
+
+## Technical references
+
+- Chacon, S., & Straub, B. (2014). Getting started: First-time Git setup. In Pro Git (2nd ed.).
   <https://git-scm.com/book/en/v2/Getting-Started-First-Time-Git-Setup>
 - GitHub Docs. Setting your commit email address.
   <https://docs.github.com/en/account-and-profile/setting-up-and-managing-your-personal-account-on-github/managing-email-preferences/setting-your-commit-email-address>
 - GitHub Docs. About large files on GitHub.
   <https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github>
-- Wilson, G., Bryan, J., Cranston, K., Kitzes, J., Nederbragt, L., & Teal, T. K. (2017). Good enough practices in
-  scientific computing. *PLOS Computational Biology*, 13(6), e1005510. <https://doi.org/10.1371/journal.pcbi.1005510>

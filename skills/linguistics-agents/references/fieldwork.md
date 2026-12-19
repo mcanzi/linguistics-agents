@@ -59,6 +59,15 @@ open. Cite archived data with the archive's identifier ([data.md](data.md)). Exa
 the archived recording or text they come from, down to the time code, so that readers can check them in context, as
 far as the speakers' privacy allows (Berez-Kroeker et al. 2018).
 
+## Elicitation records
+
+For [interviews and focus groups](qualitative.md#interviews-and-focus-groups), use the reporting
+questions in Tong et al. (2007, table 1). For a linguistic prompt, preserve the wording in the
+language used, the context supplied, subsequent questions and the response. Identify who proposed
+a translation or reformulation. Mark which forms a speaker produced spontaneously and which
+they judged after hearing them from the investigator. Link each claim to the relevant recording
+and passage under the access agreement (Berez-Kroeker et al., 2018).
+
 ## Typological data
 
 CLDF (Cross-Linguistic Data Formats) stores comparative data as CSV files in UTF-8 with a JSON metadata file, based
@@ -67,7 +76,12 @@ such as feature databases, and dictionaries. Languages are referenced by Glottoc
 every table. The Python package `pycldf` reads, writes and validates CLDF datasets.
 
 - Cite every database with the version used, such as the Zenodo DOI of a CLDF release.
-- Account for geography and genealogy when sampling languages. Use Glottolog's classification for families.
+- Show the sample by family and area. Record the classification and version. If one family
+  contributes most observations, ask whether the intended comparison is across languages or
+  families and show how the counts change under each definition.
+- Distinguish an explicit report of absence from a source that never discusses the feature.
+  Keep conflicting descriptions with their variety, date and source. Report the denominator
+  for each comparison after resolving or setting aside those cases.
 - Record how you coded each feature for each language in `decisions.md` or a source column. Cite the source
   and page numbers.
 
@@ -75,13 +89,16 @@ every table. The Python package `pycldf` reads, writes and validates CLDF datase
 
 - Berez-Kroeker, A. L., Gawne, L., Kung, S. S., Kelly, B. F., Heston, T., Holton, G., Pulsifer, P., Beaver, D. I.,
   Chelliah, S., Dubinsky, S., Meier, R. P., Thieberger, N., Rice, K., & Woodbury, A. C. (2018). Reproducible
-  research in linguistics: A position statement on data citation and attribution in our field. *Linguistics*,
+  research in linguistics: A position statement on data citation and attribution in our field. Linguistics,
   56(1), 1–18. <https://doi.org/10.1515/ling-2017-0032>
 - Carroll, S. R., Garba, I., Figueroa-Rodríguez, O. L., Holbrook, J., Lovett, R., Materechera, S., Parsons, M.,
   Raseroka, K., Rodriguez-Lonebear, D., Rowe, R., Sara, R., Walker, J. D., Anderson, J., & Hudson, M. (2020). The
-  CARE principles for Indigenous data governance. *Data Science Journal*, 19, 43. <https://doi.org/10.5334/dsj-2020-043>
+  CARE principles for Indigenous data governance. Data Science Journal, 19, 43. <https://doi.org/10.5334/dsj-2020-043>
+
+## Technical references
+
 - The Language Archive. ELAN. <https://archive.mpi.nl/tla/elan>
-- Hammarström, H., Forkel, R., Haspelmath, M., & Bank, S. (Eds.). *Glottolog 5.4*. <https://glottolog.org>
+- Hammarström, H., Forkel, R., Haspelmath, M., & Bank, S. (Eds.). Glottolog 5.4. <https://glottolog.org>
 - SIL Global. ISO 639-3. <https://iso639-3.sil.org/about>
 - PARADISEC. Deposit, file formats, metadata and access conditions. <https://www.paradisec.org.au/deposit/>
 - Cross-Linguistic Data Formats. <https://cldf.clld.org/>

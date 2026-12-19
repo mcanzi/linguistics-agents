@@ -180,11 +180,16 @@ needed when the data change over time without versions.
 
 - Berez-Kroeker, A. L., Gawne, L., Kung, S. S., Kelly, B. F., Heston, T., Holton, G., Pulsifer, P., Beaver, D. I.,
   Chelliah, S., Dubinsky, S., Meier, R. P., Thieberger, N., Rice, K., & Woodbury, A. C. (2018). Reproducible
-  research in linguistics: A position statement on data citation and attribution in our field. *Linguistics*,
+  research in linguistics: A position statement on data citation and attribution in our field. Linguistics,
   56(1), 1–18. <https://doi.org/10.1515/ling-2017-0032>
 - Bochynska, A., Keeble, L., Halfacre, C., Casillas, J. V., Champagne, I.-A., Chen, K., Röthlisberger, M.,
   Buchanan, E. M., & Roettger, T. B. (2023). Reproducible research practices and transparency across linguistics.
-  *Glossa Psycholinguistics*, 2(1), 18. <https://doi.org/10.5070/G6011239>
+  Glossa Psycholinguistics, 2(1), 18. <https://doi.org/10.5070/G6011239>
+- Wilson, G., Bryan, J., Cranston, K., Kitzes, J., Nederbragt, L., & Teal, T. K. (2017). Good enough practices in
+  scientific computing. PLOS Computational Biology, 13(6), e1005510. <https://doi.org/10.1371/journal.pcbi.1005510>
+
+## Standards and documentation
+
 - Berez-Kroeker, A. L., Andreassen, H. N., Gawne, L., Holton, G., Kung, S. S., Pulsifer, P., Collister, L. B., The Data
   Citation and Attribution in Linguistics Group, & the Linguistics Data Interest Group (2018). *The Austin Principles of
   Data Citation in Linguistics* (Version 1.0). <https://site.uit.no/linguisticsdatacitation/austinprinciples/>
@@ -193,5 +198,3 @@ needed when the data change over time without versions.
   data in linguistics*. <https://doi.org/10.15497/rda00040>
 - data-dict: the data-dict.yaml specification, version 0.1.0 (`data-dict spec`). <https://data-dict.tidyverse.org/>
 - Csárdi, G., & Mühleisen, H. nanoparquet. <https://nanoparquet.r-lib.org/>
-- Wilson, G., Bryan, J., Cranston, K., Kitzes, J., Nederbragt, L., & Teal, T. K. (2017). Good enough practices in
-  scientific computing. *PLOS Computational Biology*, 13(6), e1005510. <https://doi.org/10.1371/journal.pcbi.1005510>

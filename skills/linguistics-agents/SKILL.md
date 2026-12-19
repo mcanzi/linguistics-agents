@@ -3,7 +3,7 @@ name: linguistics-agents
 description: Help linguists set up, document and reproduce research projects. Use for studies, datasets, corpora, experiments, recordings, annotations, statistical analyses and papers, including projects with ai_usage.csv or tools/config.json. Guides software setup, Git, privacy, AI disclosure, data dictionaries, analysis decisions and archiving. Covers speech, fieldwork, typology, qualitative and multilingual research, model outputs as data, preregistration, power and replication.
 license: MIT
 metadata:
-  version: "0.4.0"
+  version: "0.5.0"
   repository: https://github.com/mcanzi/linguistics-agents
 ---
 
@@ -99,7 +99,12 @@ and the settings for previously configured tools. Review the existing project in
 
 ## Daily work
 
-Before starting a task, read each guide that applies.
+Before starting a task, read each guide that applies. For methodological advice, check the
+full peer reviewed paper and cite the section, table or figure supporting the recommendation.
+Explain which design and population it covers. Distinguish an example setting from a tested
+recommendation. If sources disagree, explain the conditions of each comparison. If the full
+text is unavailable, give the researcher the citation and ask for a copy before using the claim.
+Use official documentation for technical details and identify project conventions separately.
 
 | Task | File |
 |---|---|
@@ -120,7 +125,10 @@ Before starting a task, read each guide that applies.
 | Git, remote copies and hosting | [git.md](references/git.md) |
 | Papers, abstracts, glossed examples, references | [writing.md](references/writing.md) |
 | Recordings, Praat, forced alignment, acoustic measures | [phonetics.md](references/phonetics.md) |
-| Experiments, online studies, eye tracking, EEG | [experiments.md](references/experiments.md) |
+| Experiments, reaction times, accuracy and online studies | [experiments.md](references/experiments.md) |
+| Eye tracking, reading measures and visual world studies | [eye_tracking.md](references/eye_tracking.md) |
+| Pupillometry, blinks and baseline correction | [pupillometry.md](references/pupillometry.md) |
+| EEG, ERP components, artefacts and EEG-BIDS | [eeg.md](references/eeg.md) |
 | Fieldwork, language documentation, archives, typology | [fieldwork.md](references/fieldwork.md) |
 
 ## Final checks

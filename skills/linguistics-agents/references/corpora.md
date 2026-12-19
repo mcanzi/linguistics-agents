@@ -23,3 +23,29 @@ by one million. Save the numerator and denominator alongside each rate. If eligi
 If there are no eligible tokens, report the rate as undefined.
 
 Use [annotation.md](annotation.md) for coding and [multilingual.md](multilingual.md) for script and language choices.
+
+## Dispersion and lexical association
+
+For a single expression, compare how many documents contain it and how much each contributes.
+Ten hits in one interview and one hit in each of ten interviews yield the same total. Keep the
+amount of eligible material in each interview with the count. If several interviews come from
+one speaker, specify whether the intended generalisation concerns speakers or interviews.
+
+For pairs, distinguish a count within a window from the distance to the nearest occurrence.
+Washtell (2009, sections 2 to 4) compared windows on the Brown Corpus. A narrow window misses
+distant pairs. A wide one can obscure adjacency. The nearest neighbour method uses the distance
+to the closest occurrence of the other word.
+
+- Give the number of tokens on each side, direction, boundary rules and whether removed words
+  still count towards distance. Test a pair at the boundary and one across a document break.
+- Report both marginal counts, the pair count and the association formula. A directional
+  question about what follows a cue needs the cue as denominator. Reversing the cue changes
+  the question. Pointwise mutual information for symmetric co-occurrence has no such direction.
+- Compare coverage as well as rankings when varying the span. Washtell's correlations included
+  only pairs with evidence under both methods. State what happened to pairs with no observations.
+
+## Sources
+
+- Washtell, J. (2009). Co-dispersion: A windowless approach to lexical association.
+  Proceedings of the 12th Conference of the European Chapter of the ACL, 861–869.
+  [ACL Anthology E09-1098](https://aclanthology.org/E09-1098.pdf)

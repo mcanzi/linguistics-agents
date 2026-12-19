@@ -86,11 +86,14 @@ the computer, including any external tools. Review the model's output before usi
 
 ## Sources
 
+- Bochynska, A., Keeble, L., Halfacre, C., Casillas, J. V., Champagne, I.-A., Chen, K., Röthlisberger, M.,
+  Buchanan, E. M., & Roettger, T. B. (2023). Reproducible research practices and transparency across linguistics.
+  Glossa Psycholinguistics, 2(1), 18. <https://doi.org/10.5070/G6011239>
+
+## Legal and platform documentation
+
 - Regulation (EU) 2016/679 (General Data Protection Regulation), Article 4 (definitions), Article 9 (special
   categories), Article 89 (safeguards for research) and Recital 26. <https://gdpr-info.eu/>
 - Prolific researcher help. Participant verification and identifiers; Can I ask participants for their personal
   information? <https://researcher-help.prolific.com/>
 - PARADISEC. Access conditions. <https://www.paradisec.org.au/deposit/access-conditions/>
-- Bochynska, A., Keeble, L., Halfacre, C., Casillas, J. V., Champagne, I.-A., Chen, K., Röthlisberger, M.,
-  Buchanan, E. M., & Roettger, T. B. (2023). Reproducible research practices and transparency across linguistics.
-  *Glossa Psycholinguistics*, 2(1), 18. <https://doi.org/10.5070/G6011239>

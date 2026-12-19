@@ -33,12 +33,44 @@ Record the annotation version used for each measurement. Recompute affected meas
 Review a sample by speaker and condition, including rejected tokens. Save the rejection reasons and compare
 automatic and corrected values before deciding which to analyse.
 
+## Validating boundaries
+
+McAuliffe et al. (2026, sections 4 to 6) compared aligners against manually corrected
+recordings. Their results differed across read and spontaneous speech. Test the intended
+population and speech style before relying on a benchmark.
+
+- Evaluate word and phone boundaries separately. If adjacent intervals leave a gap, decide
+  whether the comparison uses the preceding offset or following onset.
+- Match phone sequences before computing timing errors. Record how labels map between phone
+  inventories. A nearby boundary can separate the wrong phones. Count unmatched boundaries
+  and label mismatches alongside the timing errors on matched pairs.
+- Report mean absolute error and the proportion within a tolerance justified by the measure.
+  If estimating a short vowel's duration, inspect both boundaries and the resulting duration.
+- Check dictionary coverage and variants, including reductions and homographs. The authors
+  found more benefit from adaptation when transferring a model across languages than for
+  varieties common in the training data. Compare candidate models on the same reference intervals.
+
 ## Settings that change results
 
 The formant ceiling, the number of formants, the window length, the pitch range and the time step all change the
 measurements. Each setting is written in the script, chosen for the speakers (a formant ceiling suited to their
 vocal tract length, a pitch range suited to their voices), and recorded in `decisions.md`. Check a sample of formant
 and pitch tracks by eye for every speaker, and report how many measurements were corrected or excluded.
+
+## Inspecting pitch tracks
+
+Sostarics and Cole (2024, figures 1 and 4 to 8) compared original contours, exclusion of
+flagged files and correction of individual samples. Their demonstration used rising contours
+from four speakers. Use it to plan an inspection, without assuming the same recovery rate.
+
+1. Plot the contour against the spectrogram and listen to the corresponding passage. Check abrupt jumps near
+   consonants, glottalisation and external noise. Apparent pitch halving can reflect real
+   period doubling. Ask whether voice quality is part of the phenomenon being studied.
+2. Keep the original value, a retention flag, any correction factor and the reason. Correct
+   a clear octave error only after checking the signal. Review disputed passages separately.
+3. Overlay the original and revised tracks. Inspect changes per unit of elapsed time across
+   gaps. Removing samples near a turn can erase the curvature that distinguishes two tunes.
+   Compare the fitted contrast with and without disputed corrections.
 
 ## Forced alignment
 
@@ -82,8 +114,35 @@ Record the covariates and any normalisation or smoothing. Each can change the re
 positives ([statistics.md](statistics.md)). Fix them before the analysis, in a preregistration or in `decisions.md`, and
 report the alternatives that were tried.
 
-Trajectories of formants or f0 can be analysed whole with generalised additive mixed models (`mgcv`), with the same
-care about random effects as in [statistics.md](statistics.md).
+## Voice onset time
+
+Plot the signed measurements by stop category and speaker before choosing a transformation.
+Prevoicing can give negative values. A log transform of positive values alone can change which
+categories and speakers contribute. Vasishth et al. (2018, section 3.1, [sources](statistics.md#sources))
+restricted their analysis to stops with a long lag and left the comparison across stop types open.
+
+When using a speaker mean as a predictor, identify the tokens used to estimate it. In sections
+3.2 and 3.3 the authors estimated typical vowel duration from another set of stops and carried
+the standard errors of both speaker means into a measurement error model. Report the number
+of observations behind each mean and ask how accurately the proxy measures speaking rate.
+
+## Comparing contours
+
+Dian et al. (2026, sections 2 and 4) compared two analyses of continuation rises. For overall
+shape, Legendre coefficients can summarise slope and curvature. Specify the polynomial degree,
+which coefficients enter the tests and how the analysis handles repeated tokens per speaker.
+Check the fit at the edges.
+
+For a local difference, a generalised additive mixed model can estimate smooth trajectories by
+condition. Specify the overall level terms, smooths and variation across speakers and tokens.
+Plot the predicted difference with uncertainty against the observed data. A curve through a
+voiceless gap is an estimate. Show where observations support it and check residual dependence
+within each token.
+
+State the endpoints used to normalise time and retain the segment boundaries. The same fraction
+of a phrase can fall on different syllables. To compare alignment, relate the fitted curves to
+those landmarks. Record how tokens were classified before fitting. The authors used different
+pitch extraction procedures for their two analyses, so the comparison also includes that choice.
 
 ## Vowel normalisation
 
@@ -105,13 +164,26 @@ tokens <- tokens |>
 
 ## Sources
 
-- Boersma, P. TextGrid file formats. Praat manual. <https://www.fon.hum.uva.nl/praat/manual/TextGrid_file_formats.html>
 - Flynn, N., & Foulkes, P. (2011). Comparing vowel formant normalization methods. In *Proceedings of the 17th
   International Congress of Phonetic Sciences* (pp. 683–686). Hong Kong.
+- Roettger, T. B. (2019). Researcher degrees of freedom in phonetic research. Laboratory Phonology, 10(1), 1.
+  <https://doi.org/10.5334/labphon.147>
+- McAuliffe, M., Gunter, K., Wagner, M., & Sonderegger, M. (2026). Montreal Forced Aligner and
+  the state of speech-to-text alignment in 2026. Interspeech 2026, 347–356.
+  [doi:10.21437/Interspeech.2026-2734](https://doi.org/10.21437/Interspeech.2026-2734)
+- Sostarics, T., & Cole, J. (2024). PitchMendR: A tool for the diagnosis and treatment of F0
+  irregularities. Speech Prosody 2024, 289–293.
+  [doi:10.21437/SpeechProsody.2024-59](https://doi.org/10.21437/SpeechProsody.2024-59)
+- Dian, A., Baltazani, M., Armostis, S., & Payne, E. (2026). Reconciling dynamic data analysis
+  with linguistic reality: Comparing Legendre polynomial modelling and GAMM applied to prosodic
+  contact. Interspeech 2026, 560–564.
+  [doi:10.21437/Interspeech.2026-2585](https://doi.org/10.21437/Interspeech.2026-2585)
+
+## Technical references
+
+- Boersma, P. TextGrid file formats. Praat manual. <https://www.fon.hum.uva.nl/praat/manual/TextGrid_file_formats.html>
 - McAuliffe, M., et al. Montreal Forced Aligner: first steps.
   <https://montreal-forced-aligner.readthedocs.io/en/latest/first_steps/index.html>
 - Jadoul, Y., Thompson, B., & de Boer, B. Parselmouth documentation. <https://parselmouth.readthedocs.io/en/stable/>
 - Mahr, T. readtextgrid. <https://github.com/tjmahr/readtextgrid>
 - PARADISEC. File formats. <https://www.paradisec.org.au/deposit/file-formats/>
-- Roettger, T. B. (2019). Researcher degrees of freedom in phonetic research. *Laboratory Phonology*, 10(1), 1.
-  <https://doi.org/10.5334/labphon.147>

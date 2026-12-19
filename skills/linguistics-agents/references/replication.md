@@ -5,6 +5,19 @@ different choices, or repeat the study with new observations. Preserve the origi
 cases. Give new analyses and replications their own result IDs. For new observations, start a separate project
 and record changes to the population, instruments and procedure.
 
+## Replicating a measurement
+
+Identify which decisions must match for the new contrast to answer the original question.
+For example, compare the [ERP task](eeg.md#a-word-pair-experiment), reference, exclusions,
+retained trials and noise before interpreting a change in amplitude. Kappenman et al. (2021,
+sections 3.4 and 4, [sources](eeg.md#sources)) provide comparisons for specific tasks in young
+adults. Their noise estimates are informative only alongside the population and procedure.
+
+If the original analysis selected a region or window after inspecting results, distinguish
+a test of that fixed choice on new data from repeating the search. Specify which claim the
+replication tests and how the [decision rule](preregistration.md#linking-a-prediction-to-a-decision)
+accounts for the search.
+
 ## Study inputs and outputs
 
 Record input paths, sources, versions and SHA256 checksums. List the software versions, source files,

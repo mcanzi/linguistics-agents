@@ -19,3 +19,18 @@ analyses. Record the choices before simulating.
 
 Keep the simulation code, parameter table, result summaries and agreed sample size with the registration.
 Label simulations performed after collection as sensitivity analyses.
+
+## Checking the decision rule
+
+For a reading study, simulate the fixation sequence before constructing overlapping measures.
+An effect on the first fixation also contributes to gaze duration. A later return can change
+total viewing time without changing gaze duration. Simulating those outcomes independently
+would discard the dependence that the [analysis](eye_tracking.md#multiple-measures) must handle.
+
+Compare the probability of detecting an effect on each measure with the probability under
+the complete rule (von der Malsburg & Angele, 2017, figures 5 to 9,
+[eye tracking sources](eye_tracking.md#sources)). Among significant estimates of a nonzero effect,
+report how often the sign is wrong and how large the estimates are relative to the simulated
+effect. When there are no detections, these conditional summaries are undefined. Under the null
+report false positives instead. The authors assumed every target was fixated and included
+random intercepts only. Adapt those assumptions to the design.

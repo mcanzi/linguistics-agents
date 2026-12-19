@@ -1,3 +1,10 @@
+# linguistics-agents 0.5.0
+
+* New guides cover eye tracking, pupillometry and EEG, including ERPs. The guides include worked
+  examples of analysis decisions and separate research papers from technical documentation.
+* The revised guides cite 16 additional methods papers and link recommendations to specific
+  sections, figures and tables.
+
 # linguistics-agents 0.4.0
 
 * Hooks check the command's working directory and block moves and deletions of folders containing raw data.

@@ -61,8 +61,14 @@ A model can invent references or confuse authors, years and titles. Check each e
 or the publisher's page. If you use DOI metadata, compare it with the publisher's page as it can be incomplete. Verify authors, pages and quotations against
 the original publication.
 
-Mark any source you could not open as unchecked. Leave the decision to cite it to the researcher. For data citations follow
-[data.md](data.md). Cite R packages with `citation("lme4")`.
+For a methods claim, locate the passage that supports it. Record the study design, comparison
+and outcome beside the citation while drafting. A benchmark on one corpus supports a claim about
+that test. A software manual can establish the meaning of an option. Neither establishes that
+the option is best across corpora. Separate reporting guidelines from comparisons of methods.
+
+For an inaccessible paper, give the researcher the authors, year, title, venue, pages or article
+number and DOI where available. Request the full text and leave the claim out until checked.
+For data citations, follow [data.md](data.md). Cite R packages with `citation("lme4")`.
 
 ### With project tools
 
@@ -106,8 +112,11 @@ Every paper written with AI tools says so, in the form the venue asks for ([tran
 
 - Berez-Kroeker, A. L., Gawne, L., Kung, S. S., Kelly, B. F., Heston, T., Holton, G., Pulsifer, P., Beaver, D. I.,
   Chelliah, S., Dubinsky, S., Meier, R. P., Thieberger, N., Rice, K., & Woodbury, A. C. (2018). Reproducible
-  research in linguistics: A position statement on data citation and attribution in our field. *Linguistics*,
+  research in linguistics: A position statement on data citation and attribution in our field. Linguistics,
   56(1), 1–18. <https://doi.org/10.1515/ling-2017-0032>
+
+## Glossing conventions
+
 - Comrie, B., Haspelmath, M., & Bickel, B. (2015). *The Leipzig Glossing Rules. Conventions for interlinear
   morpheme-by-morpheme glosses* (last change 31 May 2015). Max Planck Institute for Evolutionary Anthropology.
   <https://www.eva.mpg.de/lingua/pdf/Glossing-Rules.pdf>

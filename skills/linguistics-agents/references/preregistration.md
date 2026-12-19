@@ -17,6 +17,19 @@ was already known. Include a reference to that decision in the deviation field. 
 give the reason in `deviation`. For each departure or untested hypothesis, put the decision date and hypothesis
 ID together on the corresponding line of `decisions.md`. Use dates of the form `YYYY-MM-DD`.
 
+## Linking a prediction to a decision
+
+Write out what would count as support before choosing the tests. For example, would a
+difference in any of four [reading measures](eye_tracking.md#reading-measures) count, or
+does the prediction concern gaze duration on the target alone? Name the regions, measures
+and contrasts that can support the claim. Include the same rule in the simulation
+(von der Malsburg & Angele, 2017, Discussion, [sources](eye_tracking.md#sources)).
+
+For time series, state how the event, baseline and scoring interval were chosen. If using a
+published [ERP window](eeg.md#a-word-pair-experiment), identify the independent task and
+population that justify it (Kappenman et al., 2021, section 2.6.2, [sources](eeg.md#sources)).
+Record separately any later search for a different interval.
+
 ## Checking coverage
 
 Compare the IDs in the register to an independent list from the frozen registration. Check for omissions,
