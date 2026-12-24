@@ -1,0 +1,32 @@
+# linguistics-research
+
+[![Release](https://img.shields.io/github/v/release/mcanzi/linguistics-research)](https://github.com/mcanzi/linguistics-research/releases/latest)
+
+Use this skill to plan a linguistics study, evaluate an analysis or review a manuscript.
+This edition includes research guides without scripts. You can use them without giving an agent access
+to your project folder. Use simulated examples when the original data must stay private.
+You review the commands in the guides and run them yourself. The skill does not change what your agent
+remembers.
+
+{{editions}}
+
+## Example requests
+
+* “Two annotators disagree on syllable boundaries. How should I define a match and report agreement?”
+* “My reaction time model has a singular fit. Which parts of the design should I check first?”
+* “Compare the exclusions in this methods section with my preregistration. List discrepancies by hypothesis.”
+
+The [skill instructions](skills/linguistics-research/SKILL.md) link to each guide. This edition is generated
+from the shared guides in [linguistics-agents](https://github.com/mcanzi/linguistics-agents).
+Send corrections there so that both editions receive them.
+
+## Privacy policy
+
+The plugin contains only written guidance. It does not collect, store or send personal data.
+The author receives no prompts or files from the plugin. Your agent provider processes what you share
+under its own privacy policy. Keep participant identifiers, recordings and identifying transcripts out
+of the conversation.
+
+## Licence
+
+MIT © Massimiliano Canzi.

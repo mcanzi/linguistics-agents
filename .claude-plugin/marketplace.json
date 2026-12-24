@@ -1,0 +1,15 @@
+{
+  "name": "linguistics-agents",
+  "owner": {
+    "name": "Massimiliano Canzi",
+    "url": "https://github.com/mcanzi"
+  },
+  "description": "Agent Skills for reproducible and transparent research in linguistics.",
+  "plugins": [
+    {
+      "name": "linguistics-agents",
+      "source": "./",
+      "description": "Sets up coding agents and research projects for reproducible, transparent research in linguistics."
+    }
+  ]
+}

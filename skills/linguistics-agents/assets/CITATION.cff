@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: "If you use this code or data, please cite them as below."
+title: "Code and data for: Title of the paper"
+authors:
+  - family-names: "Last"
+    given-names: "First"
+    orcid: "https://orcid.org/0000-0000-0000-0000"
+version: "1.0.0"
+date-released: "2026-12-15"
+license: "MIT"
+repository-code: "https://github.com/username/repository"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.0000000"
+    description: "The archived release on Zenodo"

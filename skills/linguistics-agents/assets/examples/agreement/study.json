@@ -1,0 +1,33 @@
+{
+  "files": [
+    "analysis/01_agreement.R",
+    "renv.lock"
+  ],
+  "inputs": {
+    "data/raw/tobi_agreement.csv": {
+      "source": "simling::tobi_agreement",
+      "version": "0.2.0",
+      "sha256": "3553727fcbf23828f5391339850220051c90d8ca9f922c51954504632237e4f1"
+    }
+  },
+  "steps": {
+    "label": [
+      "Rscript",
+      "analysis/01_agreement.R"
+    ]
+  },
+  "results": {
+    "agreement": {
+      "path": "output/agreement.csv",
+      "step": "label"
+    },
+    "figure": {
+      "path": "figures/agreement.svg",
+      "step": "label"
+    },
+    "paper": {
+      "path": "paper/paper.md",
+      "step": "label"
+    }
+  }
+}

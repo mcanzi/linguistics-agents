@@ -1,0 +1,38 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "Rscript --vanilla \"$PA_PROJECT_DIR/tools/run.R\" hook posit-assistant",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "bash|powershell|read|edit|write|ls|grep|search|executeCode|executeR",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "Rscript --vanilla \"$PA_PROJECT_DIR/tools/run.R\" hook posit-assistant",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "Rscript --vanilla \"$PA_PROJECT_DIR/tools/run.R\" hook posit-assistant",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

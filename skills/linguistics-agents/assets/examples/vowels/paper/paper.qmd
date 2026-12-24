@@ -1,0 +1,19 @@
+---
+title: "Vowel duration before voiced and voiceless consonants"
+format: gfm
+execute:
+  echo: false
+---
+
+```{r}
+source("analysis/03_duration.R")
+```
+
+How did vowel duration differ by final consonant voicing? We converted the simulated
+durations from simling into a TextGrid and measured the interval lengths with Praat.
+We calculated each speaker's mean for each voicing condition and gave speakers equal weight.
+
+Across `r nrow(pairs)` speakers and `r nrow(tokens)` tokens, the mean difference
+(voiced minus voiceless) was `r sprintf("%.2f", contrast)` ms.
+The comparison checks the conversion of boundaries to durations. The simulation
+contains no audio from which to assess boundary placement.

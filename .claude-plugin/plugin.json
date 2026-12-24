@@ -1,0 +1,14 @@
+{
+  "icon": "./.claude-plugin/icon.png",
+  "name": "linguistics-agents",
+  "version": "1.0.1",
+  "description": "Sets up linguistics projects with Git, package versions, data dictionaries and a log of AI use. Helps coding agents protect raw and personal data. Includes guides to types of data such as trials, ratings, corpus counts, transcripts and recordings, to coding and annotator agreement, and to statistics and writing papers.",
+  "author": {
+    "name": "Massimiliano Canzi",
+    "url": "https://github.com/mcanzi"
+  },
+  "homepage": "https://github.com/mcanzi/linguistics-agents",
+  "repository": "https://github.com/mcanzi/linguistics-agents",
+  "license": "MIT",
+  "keywords": ["linguistics", "reproducibility", "research", "phonetics", "corpora", "psycholinguistics"]
+}

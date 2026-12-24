@@ -1,0 +1,57 @@
+{
+  "files": [
+    "_quarto.yml",
+    "renv.lock",
+    "R/bars.R",
+    "R/tokens.R",
+    "analysis/01_intervals.R",
+    "analysis/02_measure.praat",
+    "analysis/03_duration.R",
+    "paper/paper.qmd"
+  ],
+  "inputs": {
+    "data/raw/vowel_duration.csv": {
+      "source": "simling::vowel_duration",
+      "version": "0.2.0",
+      "sha256": "fd31e7d03c090fee21931d2db6d2e8bfaa775db6979de4ff90aa4c0f13c8e3c9"
+    }
+  },
+  "steps": {
+    "boundaries": [
+      "Rscript",
+      "analysis/01_intervals.R"
+    ],
+    "measure": [
+      "praat",
+      "--run",
+      "analysis/02_measure.praat"
+    ],
+    "summarise": [
+      "quarto",
+      "render",
+      "paper/paper.qmd"
+    ]
+  },
+  "results": {
+    "grid": {
+      "path": "data/vowels.TextGrid",
+      "step": "boundaries"
+    },
+    "durations": {
+      "path": "output/intervals.csv",
+      "step": "measure"
+    },
+    "means": {
+      "path": "output/speakers.csv",
+      "step": "summarise"
+    },
+    "figure": {
+      "path": "figures/duration.svg",
+      "step": "summarise"
+    },
+    "paper": {
+      "path": "paper/paper.md",
+      "step": "summarise"
+    }
+  }
+}

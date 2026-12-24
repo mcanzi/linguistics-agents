@@ -1,0 +1,41 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "Rscript --vanilla \"$(git rev-parse --show-toplevel)/tools/run.R\" hook codex",
+            "timeout": 30,
+            "commandWindows": "Rscript --vanilla tools\\run.R hook codex"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "^(Bash|apply_patch)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "Rscript --vanilla \"$(git rev-parse --show-toplevel)/tools/run.R\" hook codex",
+            "timeout": 60,
+            "commandWindows": "Rscript --vanilla tools\\run.R hook codex"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "Rscript --vanilla \"$(git rev-parse --show-toplevel)/tools/run.R\" hook codex",
+            "timeout": 30,
+            "commandWindows": "Rscript --vanilla tools\\run.R hook codex"
+          }
+        ]
+      }
+    ]
+  }
+}
