@@ -2,7 +2,7 @@ import json
 import os
 import unittest
 
-from tests.helpers import HARNESSES, NEW_PROJECT, SKILL, environment, folder, git, project, run, snapshot, write
+from tests.helpers import HARNESSES, NEW_PROJECT, SKILL, configure, environment, folder, git, project, run, snapshot, write
 
 TOOL = "tools/hook.R"
 HOOK = 'tools/run.R" hook'
@@ -16,6 +16,78 @@ class NewProjectTest(unittest.TestCase):
         for option in ("--harness", "--update", *HARNESSES):
             self.assertIn(option, done.stdout)
         self.assertFalse((root / "tools").exists())
+
+    def test_failed_upgrade_keeps_previous_settings_and_tools(self):
+        root, env = project(self)
+        configure(root, skill_version="1.0.1")
+        write(root / "tools/common.R", "previous")
+        raw = write(root / "data/raw/sample.txt", "keep")
+        mode = raw.stat().st_mode
+        write(root / TOOL, "older").chmod(0o444)
+        before = snapshot(root)
+        done = run([NEW_PROJECT, root, "--update", "--harness", "codex", "--personal-data", "no", "--language", "python"], env)
+        self.assertNotEqual(done.returncode, 0)
+        self.assertEqual(raw.stat().st_mode, mode)
+        self.assertFalse((root / "src").exists())
+        self.assertIn(TOOL, done.stderr.replace("\\", "/"))
+        self.assertEqual(snapshot(root), before)
+
+    def test_late_setup_error_keeps_personal_data_protected(self):
+        root, env = project(self)
+        write(root / "CLAUDE.md", "old\x00instructions")
+        before = snapshot(root)
+        done = run([NEW_PROJECT, root, "--update", "--personal-data", "no"], env)
+        self.assertIn("CLAUDE.md", done.stderr)
+        self.assertEqual(snapshot(root), before)
+
+    @unittest.skipIf(os.name == "nt", "creating symbolic links can require administrator rights")
+    def test_an_existing_instruction_link_is_left_alone(self):
+        root, env = project(self)
+        link = root / "CLAUDE.md"
+        link.symlink_to("AGENTS.md")
+        original = link.read_bytes()
+        done = run([NEW_PROJECT, root, "--update"], env)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertTrue(link.is_symlink())
+        self.assertEqual(link.read_bytes(), original)
+
+    def test_failed_git_check_restores_replaced_files(self):
+        root, env = project(self)
+        configure(root, skill_version="1.0.1")
+        write(root / "tools/common.R", "previous")
+        write(root / ".git/index", "invalid index")
+        before = snapshot(root)
+        done = run([NEW_PROJECT, root, "--update", "--harness", "codex", "--personal-data", "no"], env)
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn("index", done.stderr)
+        self.assertEqual(snapshot(root), before)
+
+    def test_update_changes_language_only_when_requested(self):
+        root, env = project(self)
+        for args in (("--language", "python"), ()):
+            done = run([NEW_PROJECT, root, "--update", *args], env)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertTrue((root / "src").is_dir())
+            self.assertEqual(json.loads((root / "tools/config.json").read_text())["language"], "python")
+            self.assertTrue((root / "R").is_dir())
+
+    def test_no_empty_destination(self):
+        root = folder(self)
+        done = run([NEW_PROJECT, ""], environment(root), cwd=root)
+        self.assertNotEqual(done.returncode, 0)
+        self.assertEqual(list(root.iterdir()), [])
+
+    @unittest.skipIf(os.name == "nt", "creating symbolic links can require administrator rights")
+    def test_setup_refuses_a_link_as_the_project_folder(self):
+        base = folder(self)
+        sample = write(base / "real/data/raw/new.txt", "original")
+        alias = base / "alias"
+        alias.symlink_to(base / "real")
+        mode = sample.stat().st_mode
+        done = run([NEW_PROJECT, str(alias) + "/"], environment(base))
+        self.assertNotEqual(done.returncode, 0)
+        self.assertEqual(sample.stat().st_mode, mode)
+        self.assertFalse((base / "real/.git").exists())
 
     def test_hook_parent_must_be_a_directory(self):
         root, env = project(self)

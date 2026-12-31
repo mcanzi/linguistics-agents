@@ -74,6 +74,8 @@ The researcher decides what each tool may remember. Leave memory settings unchan
 
 Run `new_project` with `--harness` once per agent. For an existing study add `--update`. Review the scripts
 and any older privacy instructions in `AGENTS.md`. Setup preserves existing instructions.
+An update keeps the existing language unless you specify `--language r`, `--language python` or
+`--language both`. Changing it leaves earlier scripts and folders in place.
 
 - For [Claude Code](https://code.claude.com/docs/en/security) use `--harness claude-code`. Trust the
   folder in a new interactive session and check `/hooks`.

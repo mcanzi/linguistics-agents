@@ -41,11 +41,13 @@ A request in chat cannot grant access. Commit and archive checks still apply.
 
 Outside an approved session, active hooks flag common attempts to read personal
 raw files. For example, the hook can block `head data/raw/export.csv` and allow `Rscript analysis/inspect.R`. The
-latter command tells the hook nothing about what R will read or print. Shell checks cover common commands. A computed
-path can escape detection and an unfamiliar option can cause a refusal. Review the command before retrying.
+latter command tells the hook nothing about what R will read or print. In inline R code the hook checks
+common paths built with `file.path()`, `here()` and `paste0()` without running the code. More complex paths
+can escape detection. Check that Git ignores the raw folder and limit searches to the folders you need.
 
-- `check_project.R` flags CSV and TSV headers such as `email` and `prolific_id`. It does not check the
-  values. It flags recognised binary tables, including Excel and Parquet files, because it cannot inspect
+- `check_project.R` flags CSV and TSV headers such as `email` and `prolific_id`. It checks both possible
+  readings when a CSV header mixes commas and semicolons. It does not check the values.
+  It flags recognised binary tables, including Excel and Parquet files, because it cannot inspect
   their contents. It also flags recordings when `personal_data` is true. Other formats can pass unchecked.
 - Only the researcher can approve a file for sharing. After checking the contents, including hidden sheets
   and metadata, they can add its exact path to `"reviewed"` in `tools/config.json`. A pattern also covers

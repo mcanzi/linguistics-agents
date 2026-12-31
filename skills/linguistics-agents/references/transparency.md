@@ -33,7 +33,9 @@ Rscript --vanilla tools/run.R ai_log add --tool "Claude.ai" --model "Claude Opus
 Rscript --vanilla tools/run.R ai_log disclosure
 ```
 
-`purpose` without `--session` fills in the latest row. For sessions the hooks missed,
+`purpose` without `--session` fills in the latest row. If two agents used the same ID, add
+`--tool` with the name from the log, for example `--session ID --tool "Hermes Agent"`.
+For sessions the hooks missed,
 `add` requires `--tool`, `--model` and `--purpose`. It defaults to today’s date, so supply
 `--date YYYY-MM-DD` for an earlier session. Include `--tool-version` when known.
 `disclosure` prints one sentence for each

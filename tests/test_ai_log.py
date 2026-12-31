@@ -16,10 +16,25 @@ class AiLogTest(unittest.TestCase):
     def log(self, *args):
         return run([self.root / "tools" / "ai_log", *args], self.env, cwd=self.root)
 
+    @staticmethod
+    def expire(lock):
+        old = time.time() - 120
+        os.utime(lock, (old, old))
+
     def table(self):
         return (self.root / "ai_usage.csv").read_text(encoding="utf-8")
 
     def test_concurrent_sessions_are_all_recorded(self):
+        self.concurrent_sessions()
+
+    def test_concurrent_sessions_can_recover_one_stale_lock(self):
+        lock = self.root / ".ai_usage.csv.lock"
+        lock.mkdir()
+        self.expire(lock)
+        self.concurrent_sessions()
+        self.assertFalse(lock.exists())
+
+    def concurrent_sessions(self):
         def add(number):
             return self.log("add", "--tool", "chat", "--model", "test", "--purpose", f"study {number}")
 
@@ -34,10 +49,42 @@ class AiLogTest(unittest.TestCase):
         lock.mkdir()
         add = ("add", "--tool", "chat", "--model", "test", "--purpose", "coding")
         self.assertIn("Cannot lock", self.log(*add).stderr)
-        old = time.time() - 120
-        os.utime(lock, (old, old))
+        self.expire(lock)
         self.assertEqual(self.log(*add).returncode, 0)
         self.assertFalse(lock.exists())
+
+    def test_stale_lock_must_be_an_empty_directory(self):
+        lock = self.root / ".ai_usage.csv.lock"
+        note = write(lock / "unrelated", "keep")
+        self.expire(lock)
+        done = self.log("add", "--tool", "chat", "--model", "test", "--purpose", "coding")
+        self.assertNotEqual(done.returncode, 0)
+        self.assertEqual(note.read_text(), "keep")
+        self.assertEqual(self.table(), HEADER)
+
+    def test_a_regular_file_is_not_a_stale_lock(self):
+        lock = write(self.root / ".ai_usage.csv.lock", "keep")
+        self.expire(lock)
+        self.assertNotEqual(self.log("add", "--tool", "chat", "--model", "test", "--purpose", "coding").returncode, 0)
+        self.assertEqual(lock.read_text(), "keep")
+
+    def test_invalid_purpose_options_do_not_change_the_latest_row(self):
+        self.log("add", "--tool", "chat", "--model", "test", "--purpose", "coding")
+        before = self.table()
+        for args in (("--help",), ("--session",), ("test", "--session", ""), ("test", "--session", " ")):
+            with self.subTest(args=args):
+                self.assertNotEqual(self.log("purpose", *args).returncode, 0)
+                self.assertEqual(self.table(), before)
+
+    def test_disclosure_groups_exact_fields_and_model_sets(self):
+        write(self.root / "ai_usage.csv", HEADER +
+              "2026-12-14,Chat,1.2,3,,a,first\n2026-12-14,Chat,1,2.3,,b,second\n"
+              "2026-12-14,Chat,1,X; Y,,c,third\n2026-12-14,Chat,1,Y; X,,d,fourth\n")
+        self.assertEqual(self.log("disclosure").stdout.splitlines(), [
+            "Chat 1.2 with 3, on 2026-12-14, for first.",
+            "Chat 1 with 2.3, on 2026-12-14, for second.",
+            "Chat 1 with X and Y, on 2026-12-14, for third; fourth.",
+        ])
 
     def test_letters_without_a_language_setting(self):
         self.env = without_language(self.env)

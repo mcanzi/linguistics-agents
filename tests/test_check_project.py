@@ -28,6 +28,18 @@ class CheckProjectTest(unittest.TestCase):
         git(self.root, self.env, "add", "-f", "data/raw/input.txt")
         self.assertIn("is raw data", self.check().stdout)
 
+    def test_semicolon_headers_with_commas(self):
+        for header, refused in (("id,email,Time; seconds", True), ("id;email;Time, seconds, mean, SD", True),
+                                ("id;email;Time, seconds", True), ('id;email;"Time, seconds"', True),
+                                ('id,value,"note; optional"', False), ('id;value;"Time, seconds"', False)):
+            with self.subTest(header=header):
+                write(self.root / "table.csv", header + "\n")
+                git(self.root, self.env, "add", "table.csv")
+                done = self.check()
+                self.assertEqual(done.returncode, int(refused), done.stdout + done.stderr)
+                if refused:
+                    self.assertIn("email", done.stdout + done.stderr)
+
     def test_staged_bytes(self):
         table = write(self.root / "table.csv", "email\n")
         git(self.root, self.env, "add", "table.csv")

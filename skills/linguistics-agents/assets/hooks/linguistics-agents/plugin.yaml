@@ -1,5 +1,5 @@
 name: linguistics-agents
-version: 1.2.0
+version: 1.2.1
 description: Run the R project checks in trusted linguistics studies.
 provides_hooks:
   - pre_llm_call

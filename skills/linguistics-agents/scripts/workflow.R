@@ -49,7 +49,7 @@ doctor <- function(config) {
   }
   if (is_file(project_path(plan_name))) {
     plan <- read_plan(config)
-    issues <- c(issues, dependencies(root, plan$files, study = TRUE))
+    issues <- c(issues, dependencies(root, plan$files, plan$steps))
     programs <- vapply(c(plan$steps, setup_steps(plan)), \(step) step[[1]], character(1))
     if ("uv.lock" %in% plan$files) programs <- setdiff(programs, c("python", "python3"))
   } else {
@@ -92,7 +92,7 @@ verify <- function(plan, config) {
     present <- files[is_file(file.path(root, files))]
     issues <- inspect_files(root, config, present, present)
   }
-  if (!length(issues)) issues <- dependencies(root, plan$files, study = TRUE)
+  if (!length(issues)) issues <- dependencies(root, plan$files, plan$steps)
   path <- project_path(decisions_name)
   record <- if (is_file(path)) trimws(read_text(path)) else ""
   if (!nzchar(record) || endsWith(record, "---|")) issues <- c(issues, "Record analytic decisions in decisions.md.")
@@ -100,7 +100,7 @@ verify <- function(plan, config) {
   for (result in plan$results) {
     columns <- names(result[["atol"]])
     if (!length(columns)) next
-    header <- table_header(project_path(result$path))
+    header <- table_headers(project_path(result$path))[[1]]
     for (column in columns) {
       if (sum(header == column) != 1L) stop(result$path, " needs exactly one column named ", column, " for atol.")
     }

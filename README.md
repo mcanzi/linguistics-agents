@@ -98,7 +98,7 @@ estimates and sensitivity analysis. Try swapping the two percentages in a copy o
 Review the links and the interpretation yourself.
 
 `Rscript --vanilla tools/run.R references` compares the title and year of each reference in `paper/*.bib` with its DOI
-record at doi.org. Only the DOIs leave the computer.
+record at doi.org. The lookup sends the DOI and omits query parameters and fragments from DOI links.
 
 Use the [reproduction guide](skills/linguistics-agents/references/reproducibility.md) to check existing results
 and to plan a [replication](skills/linguistics-agents/references/replication.md).
@@ -131,9 +131,11 @@ including errors and warnings. A hook can block a direct read and still allow a 
 
 Back up your project and check the destination folder before setup. Use a new folder for examples.
 Setup initialises Git if needed, writes project files, removes write permissions from raw files and
-merges the hook settings you request. Setup rejects linked targets and tool name conflicts in an unmanaged folder.
+merges the hook settings you request. Choose the real project folder and check where its parent folders lead.
+Setup rejects a link as the destination or a managed target and refuses tool name conflicts in an unmanaged folder.
 It stops if an existing `tools/config.json` lacks a nonempty `skill_version`. An explicit `--update` replaces
-managed scripts, including edits you made to them. Review your changes first.
+managed scripts, including edits you made to them. Review your changes first. Setup saves the new settings last.
+If an update fails, resolve the reported problem and rerun it before starting a session.
 
 Only enable hooks in a project you trust. They run with your permissions and can read session metadata
 from local transcripts and write the project log. Inspect changes to scripts and settings before

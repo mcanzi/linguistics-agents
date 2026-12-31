@@ -131,7 +131,7 @@ program <- function(words, alone, level = 0L, outer = 0L) {
     }
     i <- i + 1L + (option && word %in% wrappers[[wrapper]])
   }
-  name <- if (i <= length(words)) sub("[.]exe$", "", tolower(basename(words[i]))) else ""
+  name <- if (i <= length(words)) program_name(words[i]) else ""
   list(words = words, name = name, args = tail(words, -i), alone = alone, level = level, outer = outer)
 }
 
@@ -426,7 +426,8 @@ output_options <- c("--line-number", "--ignore-case", "--files-with-matches", "-
 search_values <- list(
   rsync = "--exclude",
   tree = c("-L", "-I", "-P", "-o", "--filelimit", "--sort", "--charset"),
-  rg = c("-d", "--max-depth", "-g", "--glob", "-t", "-T", "-A", "-B", "-C", "-m", "-j"),
+  rg = c(pattern_options, "-d", "--max-depth", "-g", "--glob", "--iglob", "-t", "-T", "--type", "--type-not",
+         "-A", "-B", "-C", "-m", "-j"),
   fd = c("-d", "--max-depth", "-e", "--extension", "-t", "--type", "-E", "--exclude", "-j")
 )
 
@@ -479,7 +480,7 @@ search_arguments <- function(args, raw) {
   list(ignored = ignored, folders = if (excluded) character() else folders)
 }
 
-recursive_folders <- function(name, args, search) {
+recursive_folders <- function(name, args, search, named) {
   flags <- short_flags(args)
   folders <- args[!startsWith(args, "-") & !c("", head(args, -1)) %in% search_values[[name]]]
   if (name %in% greps && (grepl("[rR]", flags) ||
@@ -488,9 +489,14 @@ recursive_folders <- function(name, args, search) {
   }
   # rg and fd skip the raw folder because Git ignores it, unless an option turns that off.
   if (name %in% c("rg", "fd")) {
-    if (!grepl(if (name == "rg") "u" else "[uI]", flags) &&
-        !any(args %in% c("--no-ignore", "--no-ignore-vcs", "--unrestricted"))) return(character())
-    if (!any(args %in% c("--files", pattern_options))) folders <- folders[-1]
+    if (!grepl(if (name == "rg") "[ug]" else "[uI]", flags) &&
+        !any(grepl("^--(no-ignore|no-ignore-vcs|unrestricted|i?glob)(=|$)", args)) &&
+        raw_ignored(named)) return(character())
+    # An unrecognised option may consume what looks like the search pattern or the folder.
+    options <- args[startsWith(args, "-")]
+    known <- c(search_values[[name]], "--files", "--no-ignore", "--no-ignore-vcs", "--unrestricted")
+    if (any(!options %in% known & !grepl("^-[uinIHhlsv]+$", options))) return(c(".", folders))
+    if (name == "fd" || !any(args %in% c("--files", pattern_options))) folders <- folders[-1]
   } else if (name == "find") {
     flags <- c("-H", "-L", "-P", "-E", "-X", "-d", "-s", "-x")
     start <- match(FALSE, args %in% flags, length(args) + 1L)
@@ -592,19 +598,77 @@ quoted_paths <- function(code) {
   gsub(r"(^['"]|['"]$)", "", quoted)
 }
 
-check_code <- function(code, cwd, named, personal, hint = "") {
+# Inspect R expressions without evaluating them. Only combine known strings.
+inspect_r <- function(code, check, personal, cwd, raw) {
+  known <- list()
+  visit <- function(node) {
+    if (is.character(node)) return(node)
+    if (is.symbol(node)) return(known[[as.character(node)]])
+    if (!is.call(node)) return(NULL)
+    name <- sub("^.*::", "", deparse1(node[[1]]))
+    args <- as.list(node)[-1]
+    values <- lapply(args, visit)
+    if (name %in% c("<-", "=") && is.symbol(node[[2]])) known[[as.character(node[[2]])]] <<- values[[2]]
+    paths <- unlist(values, use.names = FALSE)
+    if (name %in% c("file.path", "here", "paste0", "paste")) {
+      if (all(vapply(values, is_text, logical(1)))) {
+        if (sum(nchar(paths, "bytes")) > 65536L) stop("Use shorter paths in inline R code.")
+        if (name == "here") return(do.call(file.path, c(list(root), values)))
+        return(do.call(switch(name, file.path = file.path, paste = paste, paste0), values))
+      }
+      if (name %in% c("file.path", "here")) stop("Use explicit file paths in inline R code.")
+      return(NA_character_)
+    }
+    if (personal && name %in% c("list.files", "list.dirs", "dir")) {
+      first <- length(args) && (is.null(names(args)) || !nzchar(names(args)[1]))
+      path <- if ("path" %in% names(args)) values[["path"]] else if (first) values[[1]] else "."
+      recursive <- args[["recursive"]]
+      if (is.null(recursive)) recursive <- name == "list.dirs"
+      if (!identical(recursive, FALSE) && (!is_text(path) || reaches(path, cwd, raw))) {
+        stop("The recursive listing can reach personal data. Name a specific source folder.")
+      }
+    }
+    reads <- grepl("^(read|fread|load|source|list[.]|dir$)", name)
+    if (personal && reads && anyNA(paths)) stop("Use explicit file paths in inline R code.")
+    if (name == "file") {
+      mode <- if ("open" %in% names(values)) values[["open"]] else if (length(values) >= 2L) values[[2]] else ""
+      writing <- !is_text(mode) || grepl("[wax+]", mode)
+      description <- if ("description" %in% names(values)) values[["description"]] else if (length(values)) values[[1]]
+      check("file", description, writing)
+      return(description)
+    }
+    if (name %in% c("writeLines", "write.csv", "write.csv2", "write.table", "saveRDS")) {
+      key <- if (name == "writeLines") "con" else "file"
+      paths <- if (key %in% names(values)) values[[key]] else if (length(values) >= 2L) values[[2]]
+    }
+    changes <- check(deparse1(node), paths)
+    if (!reads && !changes && !name %in% c("=", "<-", "{")) paths
+  }
+  for (node in parse(text = code, keep.source = FALSE)) visit(node)
+}
+
+check_code <- function(code, cwd, named, personal, check_workspace, r, hint = "") {
   if (personal && mentions(text_words(code), cwd, file.path(root, named), named)) stop(personal_warning(named), hint)
   removal <- r"(\b(unlink|remove|rmtree|rename|move|os\.replace|Path\([^)]*\)\.replace)\s*\()"
   mutations <- r"(\b(copy(file|tree|2)?|chmod|touch|truncate|f?write\w*|write\.\w+|file\.create|to_csv|saveRDS|save)\s*\()"
   writing <- r"(\b(open|file)\s*\([^)]*['"](?:[wax][bt+]*|r[bt]*[+][bt]*)['"]|\bcat\s*\(.*file\s*=)"
-  statements <- strsplit(gsub("([(,])\\s*\\n", "\\1", code), "[;\\n]|[)]\\s*[|]>", perl = TRUE)[[1]]
-  moves <- grepl(removal, statements, perl = TRUE)
-  changes <- moves | grepl(mutations, statements, perl = TRUE) | grepl(writing, statements, perl = TRUE)
-  for (i in which(changes)) {
-    paths <- quoted_paths(statements[i])
-    check_change(\(folder, label) mentions(paths, cwd, folder, label) ||
-                   (moves[i] && reaches(paths, cwd, folder)), named)
+  check <- function(statement, paths, writable_connection = FALSE) {
+    if (!length(paths)) return(FALSE)
+    move <- grepl(removal, statement, perl = TRUE)
+    changes <- writable_connection || move || grepl(mutations, statement, perl = TRUE) || grepl(writing, statement, perl = TRUE)
+    if (changes && anyNA(paths)) stop("Use explicit file paths in inline R code.")
+    paths <- paths[!is.na(paths)]
+    if (r) check_workspace(paths, cwd)
+    if (personal && mentions(paths, cwd, file.path(root, named), named)) stop(personal_warning(named), hint)
+    if (changes) {
+      check_change(\(folder, label) mentions(paths, cwd, folder, label) ||
+                     (move && reaches(paths, cwd, folder)), named)
+    }
+    changes
   }
+  if (r) return(inspect_r(code, check, personal, cwd, file.path(root, named)))
+  statements <- strsplit(gsub("([(,])\\s*\\n", "\\1", code), "[;\\n]|[)]\\s*[|]>", perl = TRUE)[[1]]
+  for (statement in statements) check(statement, quoted_paths(statement))
 }
 
 inline_script <- function(name, args) {
@@ -648,6 +712,7 @@ check_shell <- function(command, cwd, named, personal, check_workspace, known = 
     words <- call$words
     check_workspace(words, cwd)
     name <- call$name
+    language <- interpreter(name)
     args <- call$args
     if (i <= length(parsed$bodies) && !is.null(parsed$bodies[[i]]) &&
         !(call$alone && words[1] == "cat" && file_output(words, cwd))) {
@@ -657,17 +722,18 @@ check_shell <- function(command, cwd, named, personal, check_workspace, known = 
         check_change(\(folder, label) any_protected(patch_paths(body), cwd, folder), named)
         if (personal && mentions(text_words(body), cwd, raw, named)) stop(personal_warning(named))
       } else {
-        check_code(body, cwd, named, personal, paste(" Inline scripts count as reading the files they name.",
-                                                    "Please change files with the editing tool."))
+        check_code(body, cwd, named, personal, check_workspace, language == "r",
+                   paste(" Inline scripts count as reading the files they name.",
+                         "Please change files with the editing tool."))
       }
     }
-    if (tolower(name) %in% c("rscript", "rscript.exe") && "new_project" %in% args && "--personal-data" %in% args && "no" %in% args) {
+    if (name == "rscript" && "new_project" %in% args && "--personal-data" %in% args && "no" %in% args) {
       stop("Only the researcher can change personal_data in tools/config.json.")
     }
-    if (grepl("^(python[0-9.]*|rscript|r)([.]exe)?$", name, ignore.case = TRUE)) {
+    if (nzchar(language)) {
       for (index in which(args %in% c("-c", "-e") & seq_along(args) < length(args))) {
         check_workspace(quoted_paths(args[index + 1L]), cwd)
-        check_code(args[index + 1L], cwd, named, personal)
+        check_code(args[index + 1L], cwd, named, personal, check_workspace, language == "r")
       }
     }
     script <- inline_script(name, args)
@@ -698,7 +764,7 @@ check_shell <- function(command, cwd, named, personal, check_workspace, known = 
       if (!(literal && literal_message(words, operation)) && named_in(check, raw, named)) {
         stop(personal_warning(named), advice(parsed$calls, cwd, raw, named))
       }
-      if (reaches(recursive_folders(name, operands, search), cwd, raw, search_depth(name, operands))) {
+      if (reaches(recursive_folders(name, operands, search, named), cwd, raw, search_depth(name, operands))) {
         stop(personal_warning(named), " Recursive searches can reach ", named, "/ from a parent folder. ",
              "Name the folders to search or add --exclude-dir=", basename(raw), " to grep.")
       }
@@ -713,7 +779,7 @@ check_shell <- function(command, cwd, named, personal, check_workspace, known = 
     }
     action <- if (name == "git") operation$sub else name
     if (action %in% removing || (name == "find" && changes_files(name, operands))) {
-      paths <- switch(name, git = operation$rest, find = recursive_folders(name, operands), operands)
+      paths <- switch(name, git = operation$rest, find = recursive_folders(name, operands, search, named), operands)
       if (action %in% moving && !any(grepl("^(-t|--target-directory)", paths))) paths <- head(paths, -1)
       start <- if (name == "git") operation$cwd else cwd
       pi_file <- pi_extension()

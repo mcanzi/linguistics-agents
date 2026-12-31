@@ -7,7 +7,8 @@ value_pattern <- "\\{([^{}:]+)(?::(\\.[0-9]{1,2}f))?\\}"
 # as they do in a new paragraph.
 before_claim <- paste0("(*UCP)(?<![\\w\u0300-\u036f.+\u2212-])(?<!\\d[,'\u2019])(?<!\\d\\\\,)",
                        "(?!(?<=\\d )(?<!\\d{4} )\\d{3}(?!\\d))")
-after_claim <- "(?![\\w\u0300-\u036f%]|\\\\%|\\\\?[.,'\u2019]\\d|(?<=\\d) %|(?<=\\d)(?<!\\d{4}) \\d{3}(?!\\d))"
+after_claim <- paste0("(?![\\w\u0300-\u036f%]|(?: |\\\\,)?\\\\?%|\\\\?[.,'\u2019]\\d|",
+                      "(?<=\\d)(?<!\\d{4}) \\d{3}(?!\\d))")
 
 validate_claims <- function(plan) {
   if (!"claims" %in% names(plan)) return(invisible())

@@ -188,7 +188,9 @@ references <- function(args) {
       next
     }
     doi <- gsub("[{}]", "", gsub("\\\\([_%&#])", "\\1", trimws(item$doi)))
-    doi <- sub(paste0("^(?:", resolver_prefix, "|doi:\\s*)"), "", doi, ignore.case = TRUE, perl = TRUE)
+    doi <- sub("^doi:\\s*", "", doi, ignore.case = TRUE)
+    suffix <- sub(paste0("^", resolver_prefix), "", doi, ignore.case = TRUE, perl = TRUE)
+    if (suffix != doi) doi <- curl::curl_unescape(sub("[?#].*$", "", suffix))
     if (!grepl("^10\\.\\d{4,9}/\\S+$", doi, perl = TRUE)) {
       problems <- c(problems, sprintf('%s: "%s" is not a DOI', item$key, item$doi))
       next

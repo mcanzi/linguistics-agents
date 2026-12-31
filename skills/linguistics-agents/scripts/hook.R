@@ -67,7 +67,8 @@ check_tool <- function(event, config, restricted, harness) {
     code <- field(given, "code")
     if (!nonempty(code)) stop("The hook needs the code to check.")
     check_workspace(quoted_paths(code))
-    check_code(code, cwd, named, restricted)
+    r <- tool == "executer" || tolower(field(given, "language")) == "r"
+    check_code(code, cwd, named, restricted, check_workspace, r)
     return(invisible())
   }
   if (harness == "hermes" && tool == "grep" && !nonempty(given$path)) given$path <- "."
@@ -100,7 +101,7 @@ check_tool <- function(event, config, restricted, harness) {
     if (tool == "glob") start <- absolute(sub("[^/]*([*?{\\[].*)?$", "", field(given, "pattern")), start)
     # The search tools of Posit Assistant, in lower case, skip files that Git ignores unless they are asked for.
     searching <- if (harness == "posit-assistant" && tool %in% c("grep", "search")) {
-      isTRUE(given[["includeGitignored"]])
+      isTRUE(given[["includeGitignored"]]) || !raw_ignored(named)
     } else tool %in% c("grep", "glob", "find")
     if (any_protected(c(paths, start), cwd, raw) || any_protected(cwd, root, raw) || (searching && reaches(start, cwd, raw))) {
       stop(personal_warning(named), " Search a specific source folder.")
@@ -133,7 +134,7 @@ hook <- function(args, event) {
     approval <- event[["local_approval"]]
     restricted <- !(eligible && is_object(approval) && identical(approval[keys], event[keys]))
   }
-  purpose <- paste0('Rscript --vanilla tools/run.R ai_log purpose "..." --session ', session)
+  purpose <- paste0('Rscript --vanilla tools/run.R ai_log purpose "..." --session ', session, ' --tool "', tool, '"')
   log_start <- function(only_new) {
     record(session, field(event, "model"), tool = tool, skill_version = field(config, "skill_version"),
            only_new = only_new)
@@ -141,7 +142,7 @@ hook <- function(args, event) {
   if (name == "PreToolUse") {
     check_tool(event, config, restricted, args)
     # The call has passed its checks. A damaged log must not refuse the call that repairs it. It still stops a commit.
-    tryCatch(if (nzchar(session) && !session %in% read_log()$session) log_start(TRUE),
+    tryCatch(if (nzchar(session) && !length(session_rows(read_log(), session, tool))) log_start(TRUE),
              error = \(error) message(conditionMessage(error)))
     return(invisible())
   } else if (name == "Stop") {

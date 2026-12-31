@@ -30,11 +30,13 @@ checks the data source, decisions, tolerances and sharing permissions.
 Use relative paths and forward slashes. List each file once. Keep intermediate results, cached fits, package
 libraries and frozen renders out of the sources. Save the reference outputs after the researcher verifies them.
 List figures as results to include them in the comparison. The workflow compares only listed results.
+Include the package locks even for commands that pass code directly to R or Python.
 
 Files must match byte for byte by default. For CSV results, specify absolute tolerances by column when the last digits
 can vary. With `"atol": {"estimate": 0.00001, "se": 0.000001}`, only those two columns allow numeric differences. Each
 named column must occur exactly once. A single number such as `"atol": 0.00001` applies to every numeric cell below the
-header, including counts. Headers, row order and all other cells must match as text.
+header, including counts. Headers, row order and all other cells must match as text. Keep identifiers
+and exact counts outside the columns with tolerances. The comparison allows for rounding at the boundary.
 
 Run `Rscript --vanilla tools/run.R workflow check --fingerprint data/raw/example.csv` to calculate an input checksum.
 For restricted inputs the researcher runs this locally with neutral file names. Keep the identity key separate.

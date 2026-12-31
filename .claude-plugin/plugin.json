@@ -1,7 +1,7 @@
 {
   "icon": "./.claude-plugin/icon.png",
   "name": "linguistics-agents",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Sets up linguistics projects with Git, package versions, data dictionaries and a log of AI use. Helps coding agents protect raw and personal data. Includes guides to types of data such as trials, ratings, corpus counts, transcripts and recordings, to coding and annotator agreement, and to statistics and writing papers.",
   "author": {
     "name": "Massimiliano Canzi",

@@ -34,23 +34,47 @@ write_log <- function(rows) {
   file_move(pending, path)
 }
 
+remove_lock <- function(lock) {
+  if (is_link(lock) || !dir.exists(lock) || length(dir_ls(lock, all = TRUE))) {
+    stop("Expected an empty lock folder. Check ", lock, ".")
+  }
+  dir_delete(lock)
+}
+
+session_rows <- function(rows, session, tool) {
+  which(rows$session == session & (!nzchar(tool) | rows$tool == tool))
+}
+
+stale_lock <- function(lock) isTRUE(difftime(Sys.time(), file.mtime(lock), units = "secs") > 60)
+
+recover_lock <- function(lock) {
+  cleanup <- paste0(lock, ".cleanup")
+  if (!dir.create(cleanup, showWarnings = FALSE)) return(invisible())
+  on.exit(remove_lock(cleanup))
+  if (stale_lock(lock)) remove_lock(lock)
+}
+
 record <- function(session, models, ..., only_new = FALSE, purpose_only = FALSE) {
   lock <- file.path(root, paste0(".", log_name, ".lock"))
   deadline <- Sys.time() + 5
   # Only one process can create the folder, so parallel sessions write one after another.
   while (!dir.create(lock, showWarnings = FALSE)) {
     # A program that was stopped leaves its lock behind. Writing the log takes less than a second.
-    if (isTRUE(difftime(Sys.time(), file.mtime(lock), units = "secs") > 60)) unlink(lock, recursive = TRUE)
+    if (stale_lock(lock)) recover_lock(lock)
     if (Sys.time() >= deadline) {
       stop("Cannot lock ", log_name, ". Check permissions and active sessions before removing ", basename(lock), ".")
     }
     Sys.sleep(0.05)
   }
-  on.exit(dir_delete(lock))
+  on.exit(remove_lock(lock))
   rows <- read_log()
-  matches <- if (nzchar(session)) which(rows$session == session) else if (purpose_only) seq_len(nrow(rows))
+  fields <- list(...)
+  matches <- if (nzchar(session)) session_rows(rows, session, field(fields, "tool")) else if (purpose_only) seq_len(nrow(rows))
   if (length(matches)) {
     if (only_new) return(invisible())
+    if (length(unique(rows$tool[matches])) > 1 && nzchar(session)) {
+      stop("Several tools share this session ID. Add --tool with the tool name from ", log_name, ".")
+    }
     i <- tail(matches, 1)
   } else {
     if (purpose_only) stop("No session ", session, " in ", log_name, ". Check the session ID.")
@@ -59,7 +83,6 @@ record <- function(session, models, ..., only_new = FALSE, purpose_only = FALSE)
     rows$date[i] <- format(Sys.Date())
     rows$session[i] <- session
   }
-  fields <- list(...)
   for (key in names(fields)) {
     if (nzchar(fields[[key]])) rows[[key]][i] <- fields[[key]]
   }
@@ -74,7 +97,8 @@ record <- function(session, models, ..., only_new = FALSE, purpose_only = FALSE)
 disclosure <- function(rows) {
   if (!nrow(rows)) return(cat(log_name, " has no sessions yet.\n", sep = ""))
   rows$tool[rows$tool == ""] <- "An unnamed tool"
-  groups <- interaction(rows$tool, rows$tool_version, rows$model, drop = TRUE)
+  sets <- lapply(strsplit(rows$model, "; ", fixed = TRUE), \(models) sort(unique(models)))
+  groups <- paste(match(rows$tool, rows$tool), match(rows$tool_version, rows$tool_version), match(sets, sets))
   for (key in unique(groups)) {
     group <- rows[groups == key, ]
     days <- sort(unique(group$date))
@@ -92,11 +116,11 @@ log_command <- function(args) {
   if (identical(args, "disclosure")) return(disclosure(read_log()))
   adding <- identical(action, "add")
   if (!adding && !identical(action, "purpose")) stop("Choose add, purpose or disclosure.")
-  allowed <- if (adding) c("tool", "model", "purpose", "tool-version", "date") else "session"
-  values <- options_for(if (adding) args[-1] else args[-c(1, 2)], allowed)
-  if (length(values$files)) stop("Check the options for ", action, ".")
-  purpose <- if (adding) field(values, "purpose") else args[2]
-  if (!is_text(purpose) || !nzchar(trimws(purpose))) stop("Describe the session purpose in a few words.")
+  allowed <- if (adding) c("tool", "model", "purpose", "tool-version", "date") else c("session", "tool")
+  values <- options_for(args[-1], allowed)
+  if (adding && length(values$files)) stop("Check the options for ", action, ".")
+  purpose <- if (adding) field(values, "purpose") else values$files
+  if (!nonempty(purpose)) stop("Describe the session purpose in a few words.")
   if (adding) {
     if (!nonempty(values[["tool"]]) || !nonempty(values$model)) stop("Supply --tool and --model.")
     if (!is.null(values$date) && !valid_date(values$date)) stop("Write --date as YYYY-MM-DD.")
@@ -104,7 +128,9 @@ log_command <- function(args) {
            tool_version = field(values, "tool-version"), date = field(values, "date"),
            skill_version = field(load_config(), "skill_version"))
   } else {
-    record(field(values, "session"), character(), purpose = purpose, purpose_only = TRUE)
+    if ((!is.null(values$session) || !is.null(values$tool)) && !nonempty(values$session)) stop("Supply a session ID.")
+    if (!is.null(values$tool) && !nonempty(values$tool)) stop("Supply the tool name.")
+    record(field(values, "session"), character(), tool = field(values, "tool"), purpose = purpose, purpose_only = TRUE)
   }
   invisible()
 }

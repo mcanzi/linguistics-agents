@@ -3,7 +3,7 @@ name: linguistics-agents
 description: Help linguists set up, document and reproduce research projects. Use for studies, datasets, corpora, experiments, recordings, annotations, statistical analyses and papers, including projects with ai_usage.csv or tools/config.json. Guides software setup, Git, privacy, AI disclosure, data dictionaries, analysis decisions and archiving. Covers trials, ratings, corpus counts, transcripts, speech, eye tracking, EEG, interviews, multilingual text and model outputs, with coding and annotator agreement, mixed models, power, preregistration and replication.
 license: MIT
 metadata:
-  version: "1.2.0"
+  version: "1.2.1"
   repository: https://github.com/mcanzi/linguistics-agents
 ---
 

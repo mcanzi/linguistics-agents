@@ -3,7 +3,7 @@
 header_limit <- 65536L
 delimited <- c("csv", "tsv")
 
-table_header <- function(path) {
+table_headers <- function(path) {
   stream <- file(path, "rb")
   on.exit(close(stream))
   bytes <- readBin(stream, "raw", 4L * (header_limit + 1L))
@@ -19,14 +19,21 @@ table_header <- function(path) {
     stop(basename(path), " has a header longer than ", header_limit, " characters.")
   }
   if (!nzchar(trimws(line))) stop(problem)
-  sep <- if (tolower(path_ext(path)) == "tsv") "\t" else if (!grepl(",", line) && grepl(";", line)) ";" else ","
-  # A separator after the last field ends every field the same way, also an empty one.
-  line <- paste0(line, sep)
-  pattern <- paste0('\\G(?:"(?:[^"]++|"")*+"|[^"', sep, ']*+)', sep)
-  matches <- regmatches(line, gregexpr(pattern, line, perl = TRUE))[[1]]
-  if (paste(matches, collapse = "") != line) stop(problem)
-  fields <- substr(matches, 1L, nchar(matches) - 1L)
-  gsub('""', '"', sub('^"(.*)"$', "\\1", fields), fixed = TRUE)
+  # Keep the usual delimiter for the dictionary. Check all plausible readings for personal columns.
+  separators <- if (tolower(path_ext(path)) == "tsv") "\t" else if (grepl(";", line)) {
+    if (grepl(",", line)) c(",", ";") else ";"
+  } else ","
+  headers <- list()
+  for (sep in separators) {
+    text <- paste0(line, sep)
+    pattern <- paste0('\\G(?:"(?:[^"]++|"")*+"|[^"', sep, ']*+)', sep)
+    matches <- regmatches(text, gregexpr(pattern, text, perl = TRUE))[[1]]
+    if (paste(matches, collapse = "") != text) next
+    fields <- substr(matches, 1L, nchar(matches) - 1L)
+    headers[[sep]] <- gsub('""', '"', sub('^"(.*)"$', "\\1", fields), fixed = TRUE)
+  }
+  if (!length(headers)) stop(problem)
+  headers
 }
 
 dictionary_tables <- function(folder) {

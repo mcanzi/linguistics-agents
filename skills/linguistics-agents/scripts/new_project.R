@@ -39,8 +39,8 @@ setup_options <- function(args) {
                       "update", "harness")
   if (length(opts$files) > 1L) stop("Choose one project folder.")
   opts$folder <- if (length(opts$files)) opts$files else "."
+  if (!nonempty(opts$folder) || is_link(path_abs(opts$folder))) stop("Choose a project folder without links.")
   opts$update <- isTRUE(opts$update)
-  opts$language <- field(opts, "language", "r")
   studies <- Sys.glob(file.path(examples, "*", "study.json"))
   choices <- list(harness = names(harnesses), language = names(locks), manuscript = names(manuscripts),
                   "personal-data" = c("yes", "no"), example = basename(dirname(studies)))
@@ -102,7 +102,8 @@ setup <- function(opts) {
   config_path <- project_path(config_name)
   existing <- file.exists(config_path)
   config <- if (existing) load_config() else list(skill_version = version, raw = raw_default, personal_data = TRUE,
-                                                 max_file_mb = 50, reviewed = list(), language = opts$language)
+                                                 max_file_mb = 50, reviewed = list(), language = "r")
+  config$language <- field(opts, "language", config$language)
   if (existing && !nonempty(config[["skill_version"]])) {
     stop(config_name, " has no skill_version. Check whether this folder belongs to a linguistics-agents project.")
   }
@@ -152,22 +153,32 @@ setup <- function(opts) {
       file_copy(project_path(name, from), target)
     }
   }
-  protect(file.path(root, config$raw))
-  created <- updated <- kept <- character()
-  if (!nzchar(top)) {
-    git(c("init", "-q"))
-    created <- ".git"
+  memory <- file.path(root, "CLAUDE.md")
+  if (is_link(memory)) {
+    notes <- c(notes, "Check the linked CLAUDE.md for project instructions.")
+  } else if (is_file(memory) && !grepl("@AGENTS.md", read_text(memory), fixed = TRUE)) {
+    notes <- c(notes, "Add a line with @AGENTS.md to CLAUDE.md. Claude Code reads only CLAUDE.md when both files exist.")
   }
-  dir_create(file.path(root, folders))
+  created <- updated <- kept <- character()
   title <- tolower(gsub("[_-]", " ", basename(root)))
   substr(title, 1, 1) <- toupper(substr(title, 1, 1))
   slug <- gsub("^_|_$", "", gsub("[^a-z0-9]+", "_", tolower(basename(root))))
   code_label <- paste0("`", code, "/`", collapse = ", ")
-  if (!any(dir.exists(file.path(root, code)))) code_label <- paste("an optional", code_label, "folder")
+  if (!any(code %in% folders) && !any(dir.exists(file.path(root, code)))) code_label <- paste("an optional", code_label, "folder")
   values <- list(title = field(opts, "title", title), name = if (nzchar(slug)) slug else "project",
                  version = version, rules = trimws(rules), code = code_label,
                  lock = locks[[config$language]], manuscript = manuscripts[[field(opts, "manuscript", "quarto")]])
-  targets <- c(templates, log_name, config_name, tool_paths, unname(hook_files[names(settings)]))
+  # Prepare every change before replacing any file. Publish the project settings last.
+  targets <- c(templates, log_name, tool_paths, unname(hook_files[names(settings)]), config_name)
+  pending <- backups <- character()
+  installed <- character()
+  on.exit({
+    for (path in rev(installed)) {
+      if (path %in% names(backups)) file_move(backups[[path]], path) else file_delete(path)
+    }
+    temporary <- c(pending, backups)
+    file_delete(temporary[file.exists(temporary)])
+  })
   for (name in targets) {
     path <- project_path(name)
     exists <- file.exists(path)
@@ -192,24 +203,40 @@ setup <- function(opts) {
       kept <- c(kept, name)
     } else {
       dir_create(dirname(path))
-      writeLines(enc2utf8(content), path, useBytes = TRUE)
+      pending[path] <- tempfile(tmpdir = dirname(path))
+      if (exists) {
+        mode <- file_info(path)$permissions
+        if (!writable(mode) || !file_access(path, "write")) stop(name, " is read-only. Check its permissions.")
+        backups[path] <- tempfile(tmpdir = dirname(path))
+        file_copy(path, backups[[path]])
+      }
+      writeLines(enc2utf8(content), pending[[path]], useBytes = TRUE)
+      if (exists) file_chmod(pending[[path]], mode)
       if (exists) updated <- c(updated, name) else created <- c(created, name)
     }
+  }
+  protect(file.path(root, config$raw))
+  if (!nzchar(top)) {
+    git(c("init", "-q"))
+    created <- c(".git", created)
+  }
+  dir_create(file.path(root, folders))
+  for (path in names(pending)) {
+    file_move(pending[[path]], path)
+    installed <- c(installed, path)
   }
   if (!is.null(opts$manuscript) || "README.md" %in% created) {
     notes <- c(notes, values$manuscript,
                if ("README.md" %in% kept) "Record the manuscript format in the existing README.md.")
   }
-  memory <- file.path(root, "CLAUDE.md")
-  if (is_file(memory) && !grepl("@AGENTS.md", read_text(memory), fixed = TRUE)) {
-    notes <- c(notes, "Add a line with @AGENTS.md to CLAUDE.md. Claude Code reads only CLAUDE.md when both files exist.")
-  }
   instructions <- if (length(selected)) next_session[selected] else "No hooks requested. Use --harness to add them."
+  report <- c(notes, instructions, raw_checks(config))
   cat("Project:", root, "\n")
   changes <- list(Created = created, Updated = updated, "Kept as they were" = kept)
   for (key in names(changes)) {
     files <- changes[[key]]
     cat(key, ": ", if (length(files)) paste(files, collapse = ", ") else "nothing", "\n", sep = "")
   }
-  cat(paste0("- ", c(notes, instructions, raw_checks(config))), sep = "\n")
+  cat(paste0("- ", report), sep = "\n")
+  installed <- character()
 }

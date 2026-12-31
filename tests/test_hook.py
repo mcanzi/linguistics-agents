@@ -55,6 +55,20 @@ class SessionStartTest(unittest.TestCase):
                 if expected:
                     self.assertIn("personal data", done.stderr)
 
+    def test_two_agents_can_use_the_same_session_id(self):
+        root, env = project(self)
+        start = dict(hook_event_name="SessionStart", session_id="s1", model="one")
+        self.assertEqual(hook(root, env, "codex", start).returncode, 0)
+        call = dict(shell("pwd"), model="two")
+        self.assertEqual(hook(root, env, "hermes", call).returncode, 0)
+        self.assertEqual([r["tool"] for r in rows(root)], ["Codex", "Hermes Agent"])
+        self.assertEqual(hook(root, env, "hermes", dict(start, model="two")).returncode, 0)
+        self.assertEqual([(r["tool"], r["model"]) for r in rows(root)], [("Codex", "one"), ("Hermes Agent", "two")])
+        log = [root / "tools/ai_log", "purpose", "analysis", "--session", "s1"]
+        self.assertIn("--tool", run(log, env).stderr)
+        self.assertEqual(run([*log, "--tool", "Codex"], env).returncode, 0)
+        self.assertEqual([r["purpose"] for r in rows(root)], ["analysis", ""])
+
     def test_logs_the_session_once_and_tells_the_agent_its_id(self):
         root, env = project(self, "--harness", "claude-code")
         event = {"hook_event_name": "SessionStart", "session_id": "s1", "model": "claude-opus-5-5"}
@@ -203,6 +217,25 @@ class PiTest(HookCase):
                         """Rscript -e "cat('a',file='tools/config.json')" """,
                         "Rscript --vanilla /skill/scripts/run.R new_project . --personal-data no"):
             self.assertRefused("pi", dict(shell(command), **self.approved))
+
+    def test_local_approval_keeps_computed_destinations_protected(self):
+        for code, refused in (("read.csv(file.path('data','raw','speakers.csv'))", False),
+                              ("write.csv(x, file.path('data','raw','speakers.csv'))", True),
+                              ("unlink(c('data/raw/x','output/a'))", True),
+                              ("write.csv(x,normalizePath('data/raw/speakers.csv'))", True),
+                              ("file.remove(c('tools/config.json'))", True),
+                              ("writeLines('hello', file('data/raw/demo.txt'))", True),
+                              ("con <- file(file.path('data','raw','x')); write.csv(x,con)", True),
+                              ("writeLines('hello', file('output/report.txt'))", False),
+                              ("file(file.path('data','raw','speakers.csv'),'w')", True),
+                              ("file(file.path('data','raw','speakers.csv'), open='r')", False),
+                              ("text <- paste0('report ', i); writeLines(text,'output/report.txt')", False),
+                              ("saveRDS(x, here::here('tools','tmp.rds'))", True),
+                              ("p <- file.path('data','raw','x'); writeLines('test',p)", True),
+                              ("read.csv(file.path('data','raw','x')) |> write.csv(file.path('output','x'))", False),
+                              ("write.csv(x, file.path('output','means.csv'))", False)):
+            with self.subTest(code=code):
+                self.assertRefused("pi", dict(shell(f'Rscript -e "{code}"'), **self.approved), refused)
 
     def test_multiline_writes(self):
         for command, code in (("Rscript", "write.csv(x,\n 'data/raw/file.csv')"),
@@ -614,6 +647,45 @@ class RawDataTest(HookCase):
                                  ("{analysis,data}/**", True)):
             with self.subTest(pattern=pattern):
                 self.assertRefused("claude-code", tool_call("Glob", pattern=pattern), refused)
+
+    def test_search_checks_the_spelling_on_disk(self):
+        raw = self.root / "data/raw"
+        if not (self.root / "data/Raw").exists():
+            self.skipTest("this disk distinguishes letter case")
+        raw.rename(self.root / "data/Raw")
+        for command in ("rg x", "fd speakers"):
+            self.assertRefused("codex", shell(command))
+        self.assertIn("not ignored", run(["tools/workflow", "doctor"], self.env, cwd=self.root).stdout)
+
+    def test_search_requires_an_ignored_raw_folder(self):
+        self.assertRefused("codex", shell("rg -g '*.csv' x ."))
+        self.assertRefused("codex", shell("fd -I -e csv demo"))
+        self.assertRefused("codex", shell("fd -I -e csv demo analysis"), False)
+        (self.root / ".gitignore").unlink()
+        self.assertRefused("codex", shell("rg x"))
+        write(self.root / ".gitignore", "*.log\n")
+        for command in ("rg x", "rg --files", "fd x .", "rg x data", "rg -e x", "rg --type csv x",
+                        "rg --files --iglob '*.csv'", "rg --regexp=x", "rg --max-count 2 x",
+                        "rg --context 2 x", "rg --encoding utf-8 x", "fd --threads 2 x", "fd -e csv demo"):
+            with self.subTest(command=command):
+                self.assertRefused("hermes", tool_call("terminal", command=command))
+        self.assertRefused("posit-assistant", tool_call("grep", pattern="x"))
+        self.assertRefused("codex", shell("rg x analysis"), False)
+        self.assertRefused("posit-assistant", tool_call("search", path="analysis"), False)
+
+    def test_inline_r_paths_are_checked_without_running_the_code(self):
+        for code in ("read.csv(file.path('data','raw','speakers.csv'))", "read.csv(here::here('data','raw','x'))",
+                     "p <- 'data'; read.csv(file.path(p,'raw','x'))", "list.files('data',recursive=TRUE)",
+                     "read.csv(paste0('data/','raw/', id, '.csv'))",
+                     "read.csv(paste0('data/', 'raw/', 'speakers.csv'))"):
+            with self.subTest(code=code):
+                self.assertRefused("posit-assistant", tool_call("executeCode", language="r", code=code))
+                self.assertRefused("hermes", tool_call("terminal", command=f'Rscript -e "{code}"'))
+        self.assertRefused("posit-assistant", tool_call("executeR", code="read.csv(file.path('output', 'x'))"), False)
+        self.assertRefused("posit-assistant", tool_call("executeR", code="list.dirs('analysis')"), False)
+        code = "read.csv(file.path('output', file.create('unexpected')))"
+        self.assertRefused("posit-assistant", tool_call("executeR", code=code))
+        self.assertFalse((self.root / "unexpected").exists())
 
     def test_recursive_copies_with_exclusions(self):
         self.check_commands("hermes", True, "tar -czf output/archive.tar.gz --exclude=.git .",

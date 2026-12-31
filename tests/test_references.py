@@ -86,6 +86,18 @@ class ReferencesTest(unittest.TestCase):
         self.assertEqual(paths.count("/10.1000/busy"), 2)
         self.assertEqual({accept for _, accept in self.server.asked}, {CSL})
 
+    def test_only_the_doi_path_is_sent(self):
+        for suffix in ("a", "b%23c", "d%3Fe"):
+            self.answer("10.1000/" + suffix, (200, record("Test", 2022), {}))
+        write(self.root / "paper/references.bib", """
+@article{a, title={Test}, url={https://doi.org/10.1000/a?private=example#extra}}
+@article{b, title={Test}, doi={https://dx.doi.org/10.1000/b%23c#example}}
+@article{d, title={Test}, doi={10.1000/d?e}}
+""")
+        done = self.check()
+        self.assertEqual([path for path, _ in self.server.asked], ["/10.1000/a", "/10.1000/b%23c", "/10.1000/d%3Fe"])
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
     def test_csl_json_and_subtitles(self):
         self.answer("10.1000/sub", (200, record("Prosody", 2022, subtitle=["A corpus study"]), {}))
         write(self.root / "paper/references.json", "\ufeff" + json.dumps([

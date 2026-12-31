@@ -157,15 +157,18 @@ class WorkflowTest(unittest.TestCase):
                 self.assertEqual(list(other.iterdir()), [manifest])
                 self.assertEqual(manifest.read_text(), "unrelated project")
 
+    def assertEmailBlocked(self):
+        done = self.command("archive", "--output", "study.zip")
+        self.assertIn("email", done.stdout)
+        self.assertFalse((self.root / "study.zip").exists())
+
     def test_ignored_study_files_receive_privacy_checks(self):
         self.study()
         write(self.root / "table.csv", "email\nexample@example.org\n")
         with (self.root / ".gitignore").open("a") as ignore:
             ignore.write("table.csv\n")
         self.rejected("check", "email")
-        done = self.command("archive", "--output", "study.zip")
-        self.assertIn("email", done.stdout)
-        self.assertFalse((self.root / "study.zip").exists())
+        self.assertEmailBlocked()
         configure(self.root, reviewed=["table.csv"])
         self.assertEqual(self.command("check").returncode, 0)
 
@@ -281,6 +284,22 @@ class WorkflowTest(unittest.TestCase):
                   ("50", "## Results\n\n\nN = 50\nwords", "Results N = {n} words")]
         self.assertEqual(self.failing_claims(wrong + right), wrong)
 
+    def test_claims_reject_shifted_columns(self):
+        self.study_with_claim("count", {}, "N = {n}")
+        write(self.root / "table.csv", "n,events\n50,5,7\n")
+        write(self.root / "paper.md", "N = 5")
+        self.rejected("check", "columns in table.csv")
+
+    def test_late_extra_fields_cannot_create_a_matching_row(self):
+        self.study_with_claim("count", {"events": "12"}, "N = {n}")
+        write(self.root / "table.csv", "n,events\n1,2\n3,4\n5,6\n7,8\n9,10,11,12\n")
+        write(self.root / "paper.md", "N = 11")
+        self.rejected("check", "columns in table.csv")
+
+    def test_literal_percent_signs_are_part_of_a_number(self):
+        wrong = [("50", "N = 50" + mark, "N = {n}") for mark in (r" \%", r"\,\%", r"\,%")]
+        self.assertEqual(self.failing_claims(wrong), wrong)
+
     def test_claims_read_plain_finite_numbers(self):
         text = "5_0", "\u0665\u0660", "\uff15\uff10", "1e999", "inf", "NaN", "0x1A", "", "1,5", "50 000", "50%", "5d1", "1e"
         numbers = "50", "+50", "-5", "5.", ".5", "5e1", " 50 ", "50\u00a0"
@@ -376,6 +395,42 @@ class WorkflowTest(unittest.TestCase):
                     done = self.command("reproduce")
                     self.assertIn("Matched mean", done.stdout, done.stderr)
 
+    def test_tolerance_boundaries_and_large_integers(self):
+        self.study()
+        for old, new, limit, match in (("1.00", "1.01", 0.01, True), ("1", "1.0100001", 0.01, False),
+                                       ("0.06", "0.07", 0.01, True), ("-0.13", "-0.12", 0.01, True),
+                                       ("1000000000000000.0", "1000000000000000.125", 0.07, False),
+                                       ("9007199254740992", "9007199254740993", 0, False),
+                                       ("1.00", "1", 0, True), ("0", "1e-20", 0, False)):
+            with self.subTest(old=old, new=new, limit=limit):
+                self.plan["results"]["mean"]["atol"] = {"estimate": limit}
+                self.save()
+                write(self.root / "table.csv", f"estimate\n{old}\n")
+                write(self.root / "analysis.txt", f"open('table.csv', 'w').write('estimate\\n{new}\\n')")
+                done = self.command("reproduce")
+                self.assertIn("Matched mean" if match else "row 2, column 1", done.stdout, done.stderr)
+
+    def test_inline_study_commands_require_lockfiles(self):
+        self.study()
+        for step, lock in ((["Rscript", "-e", "print(1)"], "renv.lock"),
+                           (["Rscript", "--vanilla", "-e", "print(1)"], "renv.lock"),
+                           (["python3", "-c", "print(1)"], "uv.lock"),
+                           (["python3", "-Bc", "print(1)"], "uv.lock"),
+                           (["python3", "-W", "ignore", "-c", "print(1)"], "uv.lock")):
+            self.plan["steps"]["calculate"] = step
+            self.save()
+            for command in ("doctor", "check", "reproduce"):
+                with self.subTest(step=step, command=command):
+                    self.rejected(command, lock)
+
+    def test_tolerance_column_can_contain_a_semicolon(self):
+        self.study()
+        write(self.root / "table.csv", "id,Time; seconds\nA,1\n")
+        self.plan["results"]["mean"]["atol"] = {"Time; seconds": 0.01}
+        self.save()
+        done = self.command("check")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
     def test_tolerances_preserve_empty_rows(self):
         self.study()
         self.plan["results"]["mean"]["atol"] = {"estimate": 0.01}
@@ -441,6 +496,27 @@ class WorkflowTest(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stderr + done.stdout)
         with zipfile.ZipFile(self.root / "study.zip") as archive:
             self.assertNotIn("DATA/RAW/INPUT.TXT", archive.namelist())
+
+    def test_archive_excludes_equivalent_unicode_raw_paths(self):
+        self.study()
+        raw = "data/räw"
+        alternate = "data/ra\u0308w/input.txt"
+        (self.root / "data/raw").rename(self.root / raw)
+        configure(self.root, raw=raw)
+        write(self.root / ".gitignore", f"/{raw}/\n")
+        if not (self.root / alternate).exists():
+            self.skipTest("this disk distinguishes the two spellings")
+        self.plan["inputs"][alternate] = self.plan["inputs"].pop("data/raw/input.txt")
+        self.save()
+        done = self.command("archive", "--output", "study.zip")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        with zipfile.ZipFile(self.root / "study.zip") as archive:
+            self.assertFalse(any(name.endswith("/input.txt") for name in archive.namelist()))
+
+    def test_export_with_a_comma_in_one_heading_requires_review(self):
+        self.study()
+        write(self.root / "table.csv", "id;email;Time, seconds\n1;sample@example.invalid;10\n")
+        self.assertEmailBlocked()
 
     def test_archive_review_and_raw_exclusion(self):
         self.study()

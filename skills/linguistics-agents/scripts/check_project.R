@@ -45,9 +45,9 @@ inspect_files <- function(folder, config, everything, files, sizes = numeric()) 
                                  config$max_file_mb, config_name))
     }
     kind <- tolower(path_ext(name))
-    fields <- if (kind %in% delimited) table_header(path)
+    headers <- if (kind %in% delimited) table_headers(path)
     if (!grepl(reviewed, name, perl = TRUE)) {
-      normalized <- gsub("^_|_$", "", gsub("[^a-z0-9]+", "_", tolower(fields)))
+      normalized <- gsub("^_|_$", "", gsub("[^a-z0-9]+", "_", tolower(unlist(headers))))
       identifiers <- sort(intersect(normalized, personal))
       reason <- if (kind %in% binary_tables) {
         "cannot be checked for personal data automatically"
@@ -62,7 +62,7 @@ inspect_files <- function(folder, config, everything, files, sizes = numeric()) 
       }
     }
     if (kind %in% data_formats && startsWith(name, "data/")) {
-      issues <- c(issues, compare_columns(name, fields, dictionary))
+      issues <- c(issues, compare_columns(name, headers[[1]], dictionary))
     }
   }
   project <- everything[!inside(everything, config$raw)]

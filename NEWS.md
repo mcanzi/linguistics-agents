@@ -1,3 +1,16 @@
+# linguistics-agents 1.2.1
+
+* Archive checks recognise equivalent Unicode spellings of raw folder names. Checks for personal
+  columns consider both comma and semicolon separators in ambiguous CSV headers.
+* Search checks verify that Git ignores the raw folder. The hooks check common paths built in
+  inline R code and recursive directory listings.
+* Setup prepares updates before changing managed files and saves settings last. Session logging
+  keeps agents with the same session ID separate and preserves files in abandoned lock folders.
+* Reference checks omit URL queries and fragments. Manuscript checks reject shifted columns and
+  distinguish counts from escaped percentages.
+* Reproduction checks inline R and Python steps for lockfiles, handles rounding at a tolerance
+  boundary and distinguishes decimal values that round to the same number in R.
+
 # linguistics-agents 1.2.0
 
 * Hermes Agent can run the same project checks and log sessions. The researcher enables a profile

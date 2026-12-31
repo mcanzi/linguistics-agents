@@ -3,6 +3,12 @@
 lock_files <- c("renv.lock", "uv.lock", "requirements.txt", "poetry.lock", "environment.yml")
 documents <- c("qmd", "rmd", "ipynb")
 
+program_name <- function(path) sub("[.]exe$", "", tolower(basename(path)))
+
+interpreter <- function(name) {
+  if (name %in% c("rscript", "r")) "r" else if (grepl("^python[0-9.]*$", name)) "python" else ""
+}
+
 languages <- function(folder, files) {
   files <- files[!grepl("^(tools|renv|[.]venv)/", files)]
   kinds <- tolower(path_ext(files))
@@ -51,8 +57,21 @@ pinned <- function(folder, name) {
   length(entries) > 0 && all(grepl(r"(^[\w.\[\],-]+\s*==\s*[\w.+!-]+(?:\s*;.+)?$)", entries, perl = TRUE))
 }
 
-dependencies <- function(folder, files, study = FALSE) {
+dependencies <- function(folder, files, steps = NULL) {
+  study <- length(steps) > 0
   used <- languages(folder, files)
+  for (step in steps) {
+    language <- interpreter(program_name(step[[1]]))
+    if (!nzchar(language)) next
+    args <- unlist(step[-1])
+    if (language == "python") {
+      operands <- which(args %in% c("-W", "-X", "--check-hash-based-pycs")) + 1L
+      if (length(operands)) args <- args[-operands]
+    }
+    args <- head(args, match(FALSE, startsWith(args, "-"), length(args) + 1L) - 1L)
+    inline <- if (language == "r") "-e" %in% args else any(grepl("^-[a-zA-Z]*c", args))
+    if (inline) used <- c(used, language)
+  }
   issues <- character()
   if ("r" %in% used && ((study && !"renv.lock" %in% files) || !pinned(folder, "renv.lock"))) {
     issues <- "R code but no renv.lock with versions. Run renv::snapshot() and include the lock file."

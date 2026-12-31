@@ -183,11 +183,16 @@ resolved <- function(path, cwd) {
   absolute(paste(c(path_real(path), suffix), collapse = "/"), cwd)
 }
 
-# Most Macs and Windows treat data/raw and DATA/RAW as one folder.
+path_key <- function(path) {
+  path <- tolower(path)
+  if (any(nchar(path, "bytes") != nchar(path))) stringi::stri_trans_nfc(path) else path
+}
+
+# The same folder can have different letter case and Unicode spellings.
 inside <- function(path, folder, ignore_case = TRUE) {
   if (ignore_case) {
-    path <- tolower(path)
-    folder <- tolower(folder)
+    path <- path_key(path)
+    folder <- path_key(folder)
   }
   path == folder | startsWith(path, paste0(sub("/$", "", folder), "/"))
 }
@@ -202,8 +207,13 @@ read_table <- function(path, header = TRUE) {
   field_pattern <- r"((?:"(?:[^"]++|"")*+"|[^",\n]*+))"
   pattern <- paste0("\\A", field_pattern, "(?:[,\n]", field_pattern, ")*+\\z")
   if (!nzchar(text) || !grepl(pattern, text, perl = TRUE)) stop("Check the CSV fields in ", basename(path), ".")
+  # read.csv can split an overlong record into separate rows. A quoted newline has an NA count.
+  stream <- textConnection(text)
+  widths <- tryCatch(count.fields(stream, sep = ",", quote = '"', comment.char = "", blank.lines.skip = FALSE),
+                     finally = close(stream))
+  if (length(unique(pmax(widths[!is.na(widths)], 1L))) != 1L) stop("Check the columns in ", basename(path), ".")
   tryCatch(read.csv(text = text, header = header, colClasses = "character", na.strings = NULL, check.names = FALSE,
-                   fill = FALSE, blank.lines.skip = FALSE, row.names = NULL),
+                    fill = FALSE, blank.lines.skip = FALSE, row.names = NULL),
            error = \(error) stop("Check the columns in ", basename(path), "."))
 }
 
@@ -233,11 +243,18 @@ git_root <- function(folder) {
   stop(trimws(result$stderr))
 }
 
+raw_ignored <- function(raw) {
+  # Search tools can match ignore rules by case even on a case-insensitive disk.
+  path <- file.path(root, raw)
+  if (dir.exists(path)) raw <- path_rel(path_real(path), root)
+  git(c("-c", "core.ignoreCase=false", "check-ignore", "--no-index", "-q", "--", paste0(raw, "/")),
+      check = FALSE)$status == 0L
+}
+
 raw_checks <- function(config) {
   raw <- paste0(config$raw, "/")
-  ignored <- git(c("check-ignore", "--no-index", "-q", "--", raw), check = FALSE)
   tracked <- git(c("ls-files", "--", paste0(":(icase,literal)", raw)))$stdout
-  c(if (ignored$status != 0L) paste0(raw, " is not ignored. Add /", raw, " to .gitignore before adding data."),
+  c(if (!raw_ignored(config$raw)) paste0(raw, " is not ignored. Add /", raw, " to .gitignore before adding data."),
     if (nzchar(tracked)) paste0(raw, " already contains tracked files. Review them before sharing."))
 }
 
