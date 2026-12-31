@@ -88,6 +88,9 @@ class HermesTest(HookCase):
         read = tool_call("read_file", path=str(other / self.raw))
         event = dict(read, other_projects=[str(PureWindowsPath(other))])
         self.assertIn("workspace", self.assertRefused("hermes", event))
+        outside = str(PureWindowsPath(self.root.parent))
+        move = tool_call("terminal", command="mv -n export.csv data/raw/")
+        self.assertIn(f"runs in {outside}, outside the project", self.assertRefused("hermes", dict(move, cwd=outside)))
         copy = tool_call("terminal", command="rsync -a --exclude=data/raw/ ./ ../copy/")
         for cwd in (str(PureWindowsPath(self.root)), self.root.as_posix() + "/"):
             with self.subTest(cwd=cwd):

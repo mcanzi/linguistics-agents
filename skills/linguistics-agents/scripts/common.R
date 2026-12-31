@@ -168,7 +168,7 @@ absolute <- function(path, cwd) {
 
 # The real path of a file, also when its last folders do not exist yet.
 resolved <- function(path, cwd) {
-  path <- with_folder(path, cwd)
+  path <- with_folder(path, path_tidy(cwd))
   suffix <- character()
   # fs stops at names longer than a disk allows and in closed folders. The project holds no link of either kind.
   broken <- \(path) tryCatch(is_link(path), error = \(error) FALSE)

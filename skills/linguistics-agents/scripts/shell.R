@@ -690,7 +690,7 @@ check_shell <- function(command, cwd, named, personal, check_workspace, known = 
       if (call$alone && literal && !any(plain %in% redirects)) {
         ignored <- literal_arguments(plain, search)
         if (length(ignored)) check <- words[-ignored]
-        if (name == "rsync" && cwd == root) {
+        if (name == "rsync" && path_tidy(cwd) == root) {
           patterns <- sub("^--exclude=", "", words[ignored])
           search$excluded <- any(sub("/$", "", patterns) == named)
         }

@@ -44,7 +44,7 @@ check_tool <- function(event, config, restricted, harness) {
                  search_files = "grep", execute_code = "executecode", tool)
   given <- event[["tool_input"]]
   if (!nzchar(tool) || !is_object(given)) stop("The hook needs a tool name and its input.")
-  cwd <- as.character(path_tidy(field(event, "cwd", root)))
+  cwd <- field(event, "cwd", root)
   named <- config$raw
   raw <- file.path(root, named)
   others <- path_tidy(unlist(event[["other_projects"]]))
