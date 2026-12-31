@@ -7,7 +7,7 @@ import sys
 import zipfile
 import unittest
 
-from tests.helpers import NEW_PROJECT, SKILL, configure, git, hook, project, run, snapshot, write
+from tests.helpers import HARNESSES, NEW_PROJECT, SKILL, configure, git, hook, project, run, snapshot, write
 
 AUTHOR = dict(GIT_AUTHOR_NAME="Ada Quill", GIT_AUTHOR_EMAIL="ada@example.org", GIT_COMMITTER_NAME="Ada Quill",
               GIT_COMMITTER_EMAIL="ada@example.org")
@@ -36,10 +36,43 @@ class WorkflowTest(unittest.TestCase):
             original.replace(path)
 
     def test_raw_folder_cannot_include_managed_files(self):
-        for name in (".git", "tools", "data", ".codex"):
+        for name in (".git", "tools", "data", ".codex", ".pi/extensions"):
             configure(self.root, raw=name)
             done = self.command("doctor")
             self.assertIn("raw folder", done.stderr)
+
+    def test_pi_needs_current_project_tools(self):
+        configure(self.root, skill_version="1.0.1")
+        before = snapshot(self.root)
+        attempt = run([NEW_PROJECT, self.root, "--harness", "pi"], self.env)
+        self.assertNotEqual(attempt.returncode, 0)
+        self.assertIn("--update", attempt.stderr)
+        self.assertEqual(snapshot(self.root), before)
+
+    def test_adding_pi_preserves_existing_hooks_and_requires_a_new_session(self):
+        codex = self.root / ".codex/hooks.json"
+        original = codex.read_bytes()
+        done = run([NEW_PROJECT, self.root, "--update", "--harness", "pi"], self.env)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(codex.read_bytes(), original)
+        report = self.command("doctor")
+        self.assertEqual(report.returncode, 0, report.stderr)
+        self.assertIn("pi configured. No session ID logged yet.", report.stdout)
+        for command in ("rm -r .pi", "mv .pi/extensions backup", "mv -n .pi/extensions/linguistics-agents.js data/raw/"):
+            event = dict(hook_event_name="PreToolUse", tool_name="bash", tool_input=dict(command=command))
+            self.assertEqual(hook(self.root, self.env, "pi", event).returncode, 2)
+        extension = write(self.root / ".pi/extensions/linguistics-agents.js", "custom")
+        self.rejected("doctor", extension.name)
+        update = run([NEW_PROJECT, self.root, "--update"], self.env)
+        self.assertNotEqual(update.returncode, 0)
+        self.assertEqual(extension.read_text(), "custom")
+
+    @unittest.skipIf(os.name == "nt", "creating symbolic links can require administrator rights")
+    def test_update_leaves_an_unrequested_pi_folder_alone(self):
+        (self.root / ".pi").symlink_to(self.root.parent)
+        done = run([NEW_PROJECT, self.root, "--update"], self.env)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertTrue((self.root / ".pi").is_symlink())
 
     def test_update_recovers_hooks_without_flags(self):
         hooks = self.root / ".codex/hooks.json"
@@ -57,9 +90,10 @@ class WorkflowTest(unittest.TestCase):
         self.assertEqual(ignore.read_text(), "*.log\n")
 
     def test_hook_lifecycle(self):
-        for harness in ("posit-assistant", "codex", "claude-code"):
+        for harness in HARNESSES:
             root, env = project(self, "--harness", harness, "--example", "agreement")
-            self.assertIn("configured", run(["tools/workflow", "doctor"], env, cwd=root).stdout)
+            state = "requested" if harness == "hermes" else "configured"
+            self.assertIn(f"{harness} {state}", run(["tools/workflow", "doctor"], env, cwd=root).stdout)
             event = {"session_id": "sample", "hook_event_name": "SessionStart"}
             self.assertIn("sample", hook(root, env, harness, event).stdout)
             status = run(["tools/workflow", "doctor"], env, cwd=root)

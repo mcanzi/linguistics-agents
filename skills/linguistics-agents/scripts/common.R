@@ -6,11 +6,18 @@ dictionary_name <- "data/data-dict.yaml"
 decisions_name <- "decisions.md"
 raw_default <- "data/raw"
 hook_files <- c("claude-code" = ".claude/settings.json", codex = ".codex/hooks.json",
-                "posit-assistant" = ".posit/assistant/settings.json")
+                "posit-assistant" = ".posit/assistant/settings.json", pi = ".pi/extensions/linguistics-agents.js")
 tool_files <- paste0(c("run", "common", "ai_log", "hook", "shell", "check_project", "dependencies", "dictionary",
                        "study", "evidence", "workflow", "restore", "anonymous", "references"), ".R")
 tool_paths <- file.path("tools", tool_files)
-harnesses <- c("claude-code" = "Claude Code", codex = "Codex", "posit-assistant" = "Posit Assistant")
+harnesses <- c("claude-code" = "Claude Code", codex = "Codex", "posit-assistant" = "Posit Assistant",
+               pi = "Pi", hermes = "Hermes Agent")
+
+pi_checksum <- function(text) digest::digest(enc2utf8(text), algo = "sha256", serialize = FALSE)
+
+managed_pi <- function(path, config) {
+  is_file(path) && identical(pi_checksum(read_text(path)), config[["pi_checksum"]])
+}
 
 is_text <- function(x) is.character(x) && length(x) == 1L && !is.na(x)
 
@@ -37,8 +44,7 @@ has_null_escape <- function(text) {
 }
 
 # A change to a linked file would also change the file outside the project.
-check_regular <- function(paths) {
-  info <- file_info(paths)
+check_regular <- function(paths, info = file_info(paths)) {
   invalid <- info$type != "file" | info$hard_links != 1
   if (any(invalid)) stop("Use a regular file without links for ", basename(paths[which(invalid)[1]]))
   info$permissions
@@ -50,6 +56,7 @@ project_path <- function(name, folder = root) {
   }
   path <- folder
   for (part in strsplit(name, "/", fixed = TRUE)[[1]]) {
+    if (file.exists(path) && !dir.exists(path)) stop("Expected a folder at ", path, ".")
     path <- file.path(path, part)
     if (is_link(path)) stop("Use project paths without links for ", name)
   }
@@ -95,7 +102,7 @@ load_config <- function(folder = root) {
   config <- read_json_file(path)
   raw <- sub("/+$", "", field(config, "raw"))
   if (!nzchar(raw)) stop("Set the raw folder in ", path)
-  if (grepl("^(data$|([.]git|tools|[.]claude|[.]codex|[.]posit)(/|$))", raw, ignore.case = TRUE)) {
+  if (grepl("^(data$|([.]git|tools|[.]claude|[.]codex|[.]posit|[.]pi)(/|$))", raw, ignore.case = TRUE)) {
     stop("Choose a raw folder separate from project settings and derived data.")
   }
   folder <- project_path(raw, folder)
@@ -119,11 +126,10 @@ writable <- function(mode) bitwAnd(mode, as.octmode("0222")) != 0L
 
 protect <- function(folder) {
   if (!dir.exists(folder)) return(invisible())
-  paths <- dir_ls(folder, all = TRUE, recurse = TRUE)
-  files <- paths[!is_link(paths) & !dir.exists(paths)]
-  if (!length(files)) return(invisible())
-  mode <- check_regular(files)
-  changes <- files[writable(mode)]
+  info <- dir_info(folder, all = TRUE, recurse = TRUE)
+  files <- info[!info$type %in% c("symlink", "directory"), ]
+  mode <- check_regular(files$path, files)
+  changes <- files$path[writable(mode)]
   if (length(changes)) {
     check_regular(changes)
     file_chmod(changes, "a-w")
@@ -144,6 +150,7 @@ shorten <- function(path) {
 }
 
 with_folder <- function(path, cwd) {
+  if (windows) path <- sub("^/((cygdrive|mnt)/)?([A-Za-z])(/|$)", "\\3:/", path)
   home <- startsWith(path, "~")
   path[home] <- path.expand(path[home])
   path <- as.character(path_tidy(path))

@@ -107,6 +107,13 @@ Follow the [archiving guide](skills/linguistics-agents/references/archiving.md) 
 ## Privacy and tool support
 
 Active hooks flag common attempts to read personal raw files, alter raw data or commit sensitive columns.
+For [local analysis with Pi](skills/linguistics-agents/references/setup.md#local-analysis-with-pi), add
+`--harness pi` at setup. You can stay online and use any local model provider. Before approving access
+for a session, check that the server runs the model on your computer. A local address can forward requests,
+and saved conversations may contain personal data. Keep `personal_data` enabled. Raw data stay read-only
+and the same checks apply to commits and archives. Other agents and Pi sessions without approval keep
+the default restrictions.
+
 Stage selected files first and run `git commit -m "Message"` separately. The hook checks staged contents
 or, with `git commit -a`, tracked changes. It refuses commits with file paths or unrecognised options.
 CSV and TSV files need a header on the first line.
@@ -138,14 +145,15 @@ the [review steps](skills/linguistics-agents/references/reproducibility.md#run-a
 Outside the raw data folder, the workflow checks every file in the study plan, even if Git ignores it.
 Review the archive list before sharing. Adding a file to `.gitignore` does not exclude it from the archive.
 
-The tests exercise the hook scripts with simulated Claude Code, Codex and Posit Assistant events.
-Live activation depends on the application and its trust settings. Confirm a session ID and a new row in
-`ai_usage.csv` before relying on logging. In other tools use the guidance and manual logging. A chat without
-file access cannot run the local checks.
+[Activate and test the hooks](skills/linguistics-agents/references/setup.md#project-checks)
+in each application. Confirm a new row in `ai_usage.csv` after the first message of a new session.
+Other tools can use the guidance and manual logging. A chat without file access cannot run the checks.
 
 ## Requirements
 
-The project scripts, hooks and bundled analyses use R. Install R 4.2 or later and
+The project checks and bundled analyses use R. Pi calls the checks from JavaScript and Hermes Agent
+from its own Python environment.
+Install R 4.2 or later and
 [Git](skills/linguistics-agents/references/git.md), then follow the
 [package setup instructions](skills/linguistics-agents/references/setup.md).
 Use renv to reproduce R studies. For a study with its own Python analysis, install uv.
@@ -169,17 +177,31 @@ Copy the skill folder from a clone of the repository or extract it from the late
 | Tool or scope | Destination |
 |---|---|
 | Claude Code | `~/.claude/skills/` |
-| Codex and Posit Assistant | `~/.agents/skills/` |
+| Codex, Pi and Posit Assistant | `~/.agents/skills/` |
+| Hermes Agent | `~/.hermes/skills/` in the default profile |
 | A single project | `.agents/skills/` in the project |
 | GitHub Copilot | `.github/skills/` in the project |
 
-Codex and Posit Assistant share one copy. To install it from a clone, run these commands.
+Codex, Pi and Posit Assistant share one copy. To install it from a clone, run these commands.
 
 ```sh
 git clone https://github.com/mcanzi/linguistics-agents.git
 mkdir -p ~/.agents/skills
 cp -R linguistics-agents/skills/linguistics-agents ~/.agents/skills/
 ```
+
+### Project checks
+
+From the repository root, choose the agents you use. For example, to prepare a study for two agents, run
+
+```sh
+Rscript --vanilla skills/linguistics-agents/scripts/run.R new_project ../study --harness hermes --harness pi
+```
+
+Add `--update` for an existing study. See the [setup guide](skills/linguistics-agents/references/setup.md#project-checks)
+for all five choices. [Hermes Agent](skills/linguistics-agents/assets/hooks/linguistics-agents/README.md)
+requires a separate plugin in your profile. Setup leaves your profile unchanged. Even with a local model,
+keep personal data out of Hermes.
 
 ### Claude.ai
 
@@ -196,7 +218,7 @@ Rscript --vanilla skills/linguistics-agents/scripts/run.R new_project ../study-c
 ```
 
 Setup replaces the previous project hooks and keeps unrelated hooks, existing Markdown files and
-Python scripts. Review any old commands in the study instructions. Use `Rscript --vanilla tools/run.R`
+Python scripts. Update the Hermes plugin separately. Review any old commands in the study instructions. Use `Rscript --vanilla tools/run.R`
 followed by the command name, for example `workflow check`.
 
 ## Project files

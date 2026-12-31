@@ -70,28 +70,52 @@ The researcher decides what each tool may remember. Leave memory settings unchan
 - Codex can store memories locally.
 - Posit Assistant saves personal preferences in the user file and project facts in the project file.
 
-### With project tools
+## Project checks
 
-`new_project.R` writes the requested hook settings into the project. Review the hooks before granting trust.
+Run `new_project` with `--harness` once per agent. For an existing study add `--update`. Review the scripts
+and any older privacy instructions in `AGENTS.md`. Setup preserves existing instructions.
 
-- [Claude Code](https://code.claude.com/docs/en/security) asks about an untrusted folder in an interactive session.
-- In the [Codex CLI](https://learn.chatgpt.com/docs/hooks), review new or changed project hooks under `/hooks`.
-- [Posit Assistant](https://assistant.posit.co/docs/features/hooks/) runs project hooks only in a trusted workspace.
+- For [Claude Code](https://code.claude.com/docs/en/security) use `--harness claude-code`. Trust the
+  folder in a new interactive session and check `/hooks`.
+- For [Codex](https://learn.chatgpt.com/docs/hooks) use `--harness codex`. Review and trust new or
+  changed hooks under `/hooks` or Settings > Hooks.
+- For [Posit Assistant](https://assistant.posit.co/docs/features/hooks/) use `--harness posit-assistant`
+  and trust the workspace.
+- For Pi use `--harness pi`. Review `.pi/extensions/linguistics-agents.js` before trusting the project.
+  Start Pi from the project root.
+- For Hermes Agent use `--harness hermes` and follow the steps below.
 
-Check for a session ID in the startup message and a new row in `ai_usage.csv` for a new session.
-If either is missing, check the steps above and run `Rscript --version` in the terminal the tool uses.
+Run `Rscript --vanilla tools/run.R workflow doctor` in the project. It checks files and past sessions.
+To test activation, start a new session and check for a new ID in `ai_usage.csv` after the first message.
+In a disposable study with invented data, ask the agent to create `tools/probe.txt`. Check for a refusal
+from the project hook and confirm the file is absent. If the hook did not run, check trust settings and
+try `Rscript --version` in the agent’s terminal.
 
-## Model and plan
+To remove checks, close the agent and back up the settings. Remove its name from `harnesses` in
+`tools/config.json` so updates do not restore it. For Pi remove `pi_checksum` and the extension above.
+For Claude Code, Codex or Posit Assistant remove only entries calling `tools/run.R` from
+`.claude/settings.json`, `.codex/hooks.json` or `.posit/assistant/settings.json`, respectively.
+Keep other hooks. For Hermes also remove the trusted path as described below.
 
-For each session, record the selected model in the [session log](transparency.md#the-log).
-Before working with personal data, check the provider’s terms for the plan in use and read
-[privacy.md](privacy.md).
+## Hermes Agent
 
-## Sources
+Setup records the choice in the project. Each researcher must also [enable the profile plugin](../assets/hooks/linguistics-agents/README.md),
+list trusted study folders and restart Hermes. Keep personal data outside Hermes, even with a local model.
 
-- Codex documentation, project instructions. <https://learn.chatgpt.com/docs/agent-configuration/agents-md>
-- Claude Code documentation, memory. <https://code.claude.com/docs/en/memory>
-- Codex documentation, memories. <https://learn.chatgpt.com/docs/customization/memories>
-- Posit Assistant documentation, memory. <https://assistant.posit.co/docs/features/memory/>
-- Visual Studio Code documentation, custom instructions reference.
-  <https://code.visualstudio.com/docs/agents/reference/custom-instructions-reference>
+## Local analysis with Pi
+
+Start Pi 1.12.0 with the local model selected. The terminal can ask for approval for a direct server
+at `localhost`, `127.0.0.1` or `[::1]`. You can stay online. Verify that inference runs on this computer
+and that the study permits [local analysis](personal_data.md). A local server can forward requests.
+Check extensions and external tools too. Without a startup confirmation, use invented data.
+Run private code in a separate terminal. Pi can include `!` command output and attached files
+in a prompt without calling a checked tool.
+
+Pi saves conversations unless you use `pi --no-session`. Protect them like the original records.
+Approval marks the conversation private. Resuming it requires fresh approval. Never share it, open it
+without the extension or resume it remotely. Old conversations may lack the marker.
+
+Finish the session before changing model or provider, reloading, branching or compacting history.
+The extension refuses these actions or requests shutdown. It checks the endpoint again before tool
+calls and model requests. Avoid other extensions that route requests. Code mode is unavailable during
+private analysis.

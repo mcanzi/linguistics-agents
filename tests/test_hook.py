@@ -1,10 +1,11 @@
 import csv
 import json
 import os
+import shutil
 import subprocess
 import unittest
 
-from tests.helpers import SKILL, configure, git, hook, project, run, tool_command, without_language, write
+from tests.helpers import HARNESSES, SKILL, configure, git, hook, project, run, tool_command, without_language, write
 
 CLEAN = "speaker,vowel,f1_hz\nS01,i,310\n"
 DICTIONARY = """$version: 0.1.0
@@ -116,7 +117,283 @@ class HookCase(unittest.TestCase):
         """Runs the hook on a tool call, checks that it was refused or allowed, and returns the reason given."""
         done = hook(self.root, self.env, harness, event)
         self.assertEqual(done.returncode, 2 if refused else 0, (event, done.stderr))
+        self.assertNotIn("Usage: hook", done.stderr)
         return done.stderr
+
+
+class PiTest(HookCase):
+    def setUp(self):
+        self.root, self.env = project(self, "--personal-data", "yes")
+        self.raw = "data/raw/speakers.csv"
+        write(self.root / self.raw, "speaker,word\nS01,invented\n")
+        self.session = dict(session_id="s1", model="ollama/example", provider="ollama",
+                            api="openai-completions", endpoint="http://localhost:11434/v1")
+        self.approved = dict(self.session, local_approval=self.session)
+        self.read = tool_call("read", path=self.raw)
+        self.listing = tool_call("ls", path="data/raw")
+
+    def assertPrivate(self, event):
+        self.assertIn("personal data", self.assertRefused("pi", event))
+
+    def test_local_model_name_alone_does_not_grant_access(self):
+        for event in (self.read, self.listing, tool_call("grep", path=".", pattern="x"),
+                      tool_call("find", path=".", pattern="*.csv"),
+                      shell("head " + self.raw)):
+            with self.subTest(tool=event["tool_name"]):
+                self.assertPrivate(dict(event, **self.session))
+
+    def test_approval_only_applies_to_the_current_session_and_model(self):
+        for change in (dict(session_id="s2"), dict(session_id=""), dict(model="remote/example"), dict(model=""),
+                       dict(provider="changed"), dict(api="changed"),
+                       dict(endpoint="http://127.0.0.1:8000/v1"), dict(local_approval=True),
+                       dict(local_approval={}), dict(local_approval=None)):
+            with self.subTest(event_change=change):
+                self.assertPrivate({**self.read, **self.approved, **change})
+
+    def test_matching_approval_cannot_override_an_unsafe_environment(self):
+        for change in (dict(endpoint="https://localhost.example.org/v1"), dict(endpoint=""),
+                       dict(endpoint="http://localhost@remote.example/v1"), dict(endpoint="http://192.168.1.1"),
+                       dict(endpoint="http://127.0.0.1:90000/"), dict(session_id="")):
+            with self.subTest(environment=change):
+                current = {**self.session, **change}
+                self.assertPrivate(dict(self.read, **current, local_approval=current))
+        missing = dict(self.approved)
+        del missing["endpoint"]
+        self.assertPrivate(dict(self.read, **missing))
+
+    def test_incomplete_approval_identity_is_refused(self):
+        for key in ("provider", "api"):
+            with self.subTest(key=key):
+                current = self.session.copy()
+                del current[key]
+                self.assertPrivate(dict(self.read, **current, local_approval=current))
+
+    def test_local_access_is_independent_of_the_provider(self):
+        for endpoint in ("http://127.0.0.1:1234/v1", "http://[::1]:8080", "https://localhost:3000/api"):
+            with self.subTest(endpoint=endpoint):
+                current = dict(self.session, model="another-provider/example", provider="another-provider", endpoint=endpoint)
+                self.assertRefused("pi", dict(self.read, **current, local_approval=current), False)
+
+    def test_other_agents_cannot_reuse_pi_approval(self):
+        event = dict(shell("head " + self.raw), **self.approved)
+        for harness in set(HARNESSES) - {"pi"}:
+            self.assertIn("personal data", self.assertRefused(harness, event))
+
+    def test_approved_reads_and_analysis_leave_no_project_permission(self):
+        config = self.root / "tools/config.json"
+        before = config.read_bytes()
+        analysis = shell(f"Rscript -e 'nrow(read.csv(\"{self.raw}\"))'")
+        for event in (self.read, self.listing, analysis):
+            self.assertRefused("pi", dict(event, **self.approved), False)
+        self.assertEqual(config.read_bytes(), before)
+        self.assertPrivate(dict(self.read, **self.session))
+
+    def test_approval_keeps_raw_files_and_tools_read_only(self):
+        extension = tool_call("write", path=".pi/extensions/linguistics-agents.js")
+        self.assertIn("Pi extension", self.assertRefused("pi", dict(extension, **self.approved)))
+        for event in (tool_call("edit", path=self.raw), tool_call("write", path="tools/config.json"),
+                      shell("rm " + self.raw), shell("echo x > " + self.raw)):
+            reason = self.assertRefused("pi", dict(event, **self.approved))
+            self.assertIn("tools/" if event["tool_name"] == "write" else "never changed", reason)
+
+    def test_inline_changes_are_refused_after_approval(self):
+        for command in ("""python -c "open('data/raw/speakers.csv', 'w')" """,
+                        """Rscript -e "unlink('tools/config.json')" """,
+                        """Rscript -e "saveRDS(1,'data/raw/out.rds')" """,
+                        """Rscript -e "cat('a',file='tools/config.json')" """,
+                        "Rscript --vanilla /skill/scripts/run.R new_project . --personal-data no"):
+            self.assertRefused("pi", dict(shell(command), **self.approved))
+
+    def test_multiline_writes(self):
+        for command, code in (("Rscript", "write.csv(x,\n 'data/raw/file.csv')"),
+                              ("python", "open(\n 'tools/run.R', 'w')")):
+            with self.subTest(code=code):
+                self.assertRefused("pi", dict(shell(command + " - <<'END'\n" + code + "\nEND"), **self.approved))
+
+    def test_inline_parent_changes(self):
+        for command in ("touch tools/extra.R", "Rscript -e \"unlink('data', recursive=TRUE)\"",
+                        "python -c \"shutil.rmtree('data')\"", "Rscript -e \"unlink('.pi', recursive=TRUE)\""):
+            with self.subTest(command=command):
+                self.assertRefused("pi", dict(shell(command), **self.approved))
+
+    def test_inline_derived_output(self):
+        for command in ("""Rscript -e "read.csv('data/raw/speakers.csv') |> write.csv('data/out.csv')" """,
+                        """Rscript -e "x=read.csv('data/raw/speakers.csv'); write.csv(x,'data/out.csv')" """,
+                        """python -c "x=open('data/raw/speakers.csv').read(); open('output/x','w').write(x)" """):
+            self.assertRefused("pi", dict(shell(command), **self.approved), False)
+
+    def test_approval_keeps_commit_checks_for_personal_data(self):
+        write(self.root / "output/sample.wav", "RIFF")
+        write(self.root / "output/contacts.csv", "email\n")
+        git(self.root, self.env, "add", "-f", self.raw, "output/sample.wav", "output/contacts.csv")
+        reason = self.assertRefused("pi", dict(shell("git commit -m Study"), **self.approved))
+        for problem in ("is raw data", "is a recording", "(email)"):
+            self.assertIn(problem, reason)
+
+    def test_local_session_is_logged_without_raw_contents(self):
+        for name in ("SessionStart", "Stop"):
+            done = hook(self.root, self.env, "pi", dict(self.approved, hook_event_name=name))
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertNotIn("invented", done.stdout + done.stderr)
+            if name == "SessionStart":
+                self.assertIn("read-only", done.stdout)
+                self.assertNotIn("Do not open", done.stdout)
+                search = tool_call("grep", path="data/raw", pattern="invented")
+                self.assertRefused("pi", dict(search, **self.approved), False)
+        [row] = rows(self.root)
+        self.assertEqual((row["tool"], row["model"], row["session"]), ("Pi", self.session["model"], "s1"))
+        self.assertNotIn("invented", str(row))
+
+
+@unittest.skipUnless(shutil.which("node"), "requires Node to load the Pi extension")
+class PiExtensionTest(unittest.TestCase):
+    def test_pi_blocks_unapproved_reads_and_hook_failures(self):
+        root, env = project(self, "--harness", "pi", name="local study")
+        env["HOME"] = env["USERPROFILE"] = str(root.parent)
+        write(root / "data/raw/speakers.csv", "speaker\nS01\n")
+        probe = """
+import assert from "node:assert/strict"
+import { renameSync } from "node:fs"
+import { syncBuiltinESMExports } from "node:module"
+import os from "node:os"
+import { pathToFileURL } from "node:url"
+import setup from "./.pi/extensions/linguistics-agents.js"
+const handlers = new Map()
+const raw = "data/raw/speakers.csv"
+const local = "http://localhost:11434/v1"
+const entries = []
+let allowed = false
+let prompts = 0
+let aborted = false
+let closed = false
+let override
+let warning
+os.networkInterfaces = () => ({ wifi: [{ internal: false }] })
+syncBuiltinESMExports()
+process.argv = ["node", "pi"]
+const ctx = {
+  cwd: process.cwd(), hasUI: true, mode: "tui",
+  ui: { confirm: async (_, text) => { prompts++; warning = text; return allowed }, notify() {} },
+  abort() { aborted = true }, shutdown() { closed = true },
+  modelRegistry: { getApiKeyAndHeaders: async () => ({ ok: true, baseUrl: override }) },
+  model: { provider: "ollama", api: "openai-completions", id: "example", baseUrl: local },
+  sessionManager: { getEntries: () => entries, getSessionId: () => "s1", getSessionFile: () => "history.jsonl" }
+}
+const load = () => {
+  handlers.clear()
+  setup({
+    appendEntry: (customType, data) => entries.push({ type: "custom", customType, data }),
+    on: (name, handler) => handlers.set(name, handler)
+  })
+}
+load()
+const start = () => handlers.get("session_start")({ type: "session_start", reason: "startup" }, ctx)
+await start()
+const read = path => handlers.get("tool_call")({ type: "tool_call", toolName: "read", input: { path } }, ctx)
+const privateRead = async (path = raw) => assert.equal((await read(path))?.block, true)
+await privateRead()
+await privateRead(pathToFileURL(raw).href)
+await privateRead("~/local\\u00a0study/" + raw)
+await privateRead(process.cwd().replace("local study", "local\\u00a0study") + "/" + raw)
+assert.equal(prompts, 1)
+for (const risk of [/forward/i, /saved/i, /tools/i]) assert.match(warning, risk)
+allowed = true
+override = "https://localhost.example.org/v1"
+await start()
+await privateRead()
+override = undefined
+ctx.mode = "rpc"
+await start()
+await privateRead()
+ctx.mode = "tui"
+ctx.model.provider = "independent"
+ctx.model.baseUrl = "http://127.0.0.1:8000/v1"
+await start()
+assert.equal(prompts, 2)
+assert.ok(!(await read(raw))?.block)
+assert.equal((await handlers.get("session_before_fork")({}, ctx)).cancel, true)
+const request = () => handlers.get("before_provider_request")({ payload: { model: "example", text: "private" } }, ctx)
+const withheld = async () => assert.deepEqual(await request(), {})
+assert.equal(await request(), undefined)
+assert.ok(!aborted && !closed)
+renameSync("tools/run.R", "tools/missing.R")
+await privateRead("README.md")
+renameSync("tools/missing.R", "tools/run.R")
+assert.equal((await handlers.get("session_before_switch")({}, ctx)).cancel, true)
+ctx.model.id = "different"
+await withheld()
+assert.ok(aborted && closed)
+ctx.model.id = "example"
+await privateRead()
+const restart = async () => {
+  aborted = closed = false
+  load()
+  const previous = prompts
+  await start()
+  assert.equal(prompts, previous + 1)
+  assert.ok(!(await read(raw))?.block)
+}
+await restart()
+override = local
+await privateRead()
+override = undefined
+await privateRead()
+assert.ok(aborted && closed)
+await restart()
+await handlers.get("model_select")({}, ctx)
+assert.ok(aborted && closed)
+await withheld()
+await restart()
+await handlers.get("session_shutdown")({ reason: "reload" }, ctx)
+assert.ok(aborted && closed)
+assert.ok(entries.length > 0)
+assert.ok(!JSON.stringify(entries).includes("http"))
+for (const mode of ["rpc", "print", "tui"]) {
+  allowed = aborted = closed = false
+  ctx.mode = mode
+  load()
+  await start()
+  assert.equal((await handlers.get("input")({}, ctx)).action, "handled")
+  await withheld()
+  assert.equal((await handlers.get("session_before_compact")({}, ctx)).cancel, true)
+  await privateRead()
+}
+allowed = true
+override = "https://example.org/v1"
+load()
+await start()
+await withheld()
+await privateRead()
+override = undefined
+renameSync("tools/run.R", "tools/missing.R")
+load()
+await start()
+await withheld()
+await privateRead()
+renameSync("tools/missing.R", "tools/run.R")
+await restart()
+assert.equal((await handlers.get("cache_warming_decision")({}, ctx)).action, "stop")
+assert.ok((await handlers.get("tool_call")({ toolName: "codemode", input: {} }, ctx)).block)
+ctx.model.provider = "changed"
+await withheld()
+await restart()
+ctx.sessionManager.getSessionId = () => "s2"
+await privateRead()
+await withheld()
+ctx.model.api = "azure-openai-responses"
+process.env.AZURE_OPENAI_BASE_URL = "https://example.org"
+load()
+await start()
+await privateRead()
+delete process.env.AZURE_OPENAI_BASE_URL
+ctx.model.api = "pi-virtual"
+load()
+await start()
+await privateRead()
+"""
+        result = subprocess.run(["node", "--input-type=module"], input=probe, text=True, capture_output=True,
+                                cwd=root, env=env, timeout=30)
+        self.assertEqual(result.returncode, 0, result.stderr)
 
 
 class RawDataTest(HookCase):
@@ -337,6 +614,13 @@ class RawDataTest(HookCase):
                                  ("{analysis,data}/**", True)):
             with self.subTest(pattern=pattern):
                 self.assertRefused("claude-code", tool_call("Glob", pattern=pattern), refused)
+
+    def test_recursive_copies_with_exclusions(self):
+        self.check_commands("hermes", True, "tar -czf output/archive.tar.gz --exclude=.git .",
+                            "rsync -av --exclude=.git . ../copy/", "rsync -a clean/ tools/",
+                            "rsync -a clean/ data/raw/", "rsync -a --exclude=data/raw/ data/ ../copy/",
+                            "rsync -a --exclude=data/raw/ data/ ./ ../copy/")
+        self.check_commands("hermes", False, "rsync -a --exclude=data/raw/ ./ ../copy/")
 
     def test_copies_of_the_raw_folder(self):
         self.check_commands("claude-code", True,

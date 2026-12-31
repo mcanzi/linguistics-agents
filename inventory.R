@@ -76,12 +76,14 @@ inventory <- function(guidance) {
   blocks <- new.env(parent = emptyenv())
   for (name in sort(unique(git_entries(c("ls-files", "-co", "--exclude-standard"))))) {
     ext <- path_ext(name)
-    if (!ext %in% c("md", "R", "qmd", "praat", "py")) next
+    if (!ext %in% c("md", "R", "qmd", "praat", "py", "js")) next
     path <- project_path(name)
     if (!is_file(path)) next
     if (ext %in% c("md", "qmd")) issues <- c(issues, documentation(path, root))
     if (ext == "md" || startsWith(name, "tests/")) next
-    if (ext == "py") issues <- c(issues, paste("Python outside tests:", name))
+    if (ext == "py" && name != "skills/linguistics-agents/assets/hooks/linguistics-agents/__init__.py") {
+      issues <- c(issues, paste("Unexpected Python script:", name))
+    }
     lines <- read_lines(path)
     active <- ext != "qmd"
     start <- 1L

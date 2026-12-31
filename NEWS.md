@@ -1,3 +1,15 @@
+# linguistics-agents 1.2.0
+
+* Hermes Agent can run the same project checks and log sessions. The researcher enables a profile
+  plugin and chooses the trusted study folders. Personal data stay outside Hermes sessions.
+* Setup supports Pi. The researcher can approve access to personal data for one session with a local
+  model from any provider. Raw files stay read-only. Commit checks and archive exclusions still apply.
+* Pi asks again on resuming a private conversation and ends access on model changes. The hooks also
+  check common writes in inline R and Python code.
+* The checks recognise Windows path separators and trailing slashes when comparing study folders.
+  They also catch copies of personal raw files when an archive excludes only unrelated folders.
+* Both editions explain when a local agent may work with personal data.
+
 # linguistics-agents 1.0.1
 
 * The checks of shell commands recognise more commands that change raw data or read personal data. They follow

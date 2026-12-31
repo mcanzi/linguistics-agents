@@ -6,7 +6,7 @@ import shutil
 import unittest
 from urllib.parse import unquote
 
-from tests.helpers import SKILL, environment, folder, git, project, run, snapshot
+from tests.helpers import PLUGIN, SKILL, environment, folder, git, project, run, snapshot
 
 REPOSITORY = SKILL.parents[1]
 ICON = REPOSITORY / ".claude-plugin/icon.png"
@@ -27,13 +27,18 @@ def local_links(path, code):
 
 
 class ReleaseTest(unittest.TestCase):
-    def test_python_is_confined_to_tests(self):
+    def test_hermes_hook_declarations(self):
+        manifest = (PLUGIN / "plugin.yaml").read_text()
+        self.assertIn("provides_hooks:", manifest)
+        self.assertCountEqual(re.findall(r"^  - (.*)$", manifest, re.M), ["pre_llm_call", "pre_tool_call"])
+
+    def test_python_is_confined_to_tests_and_the_hermes_adapter(self):
         for folder in (REPOSITORY, SKILL, REPOSITORY / "guidance"):
             files = folder.glob("*.py") if folder == REPOSITORY else folder.rglob("*.py")
-            self.assertEqual(list(files), [])
+            self.assertEqual(list(files), [PLUGIN / "__init__.py"] if folder == SKILL else [])
 
     def test_python_imports_are_used(self):
-        for path in (REPOSITORY / "tests").glob("*.py"):
+        for path in [*(REPOSITORY / "tests").glob("*.py"), PLUGIN / "__init__.py"]:
             tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
             used = {node.id for node in ast.walk(tree) if isinstance(node, ast.Name)}
             for node in ast.walk(tree):
@@ -55,6 +60,11 @@ class ReleaseTest(unittest.TestCase):
         self.assertEqual(files[logo.as_posix()], ICON.read_bytes())
         self.assertEqual(plugin["privacyPolicyUrl"], plugin["repository"] + "#privacy-policy")
         self.assertIn(b"## Privacy policy", files["README.md"])
+        for edition, name in ((REPOSITORY, SKILL.name), (target, plugin["name"])):
+            readme = (edition / "README.md").read_text(encoding="utf-8")
+            badge = (f"[![Release](https://img.shields.io/github/v/release/mcanzi/{name})]"
+                     f"(https://github.com/mcanzi/{name}/releases/latest)")
+            self.assertEqual(readme.count(badge), 1)
         self.assertEqual(plugin["name"], "linguistics-research")
         skill = target / "skills" / plugin["name"]
         index = skill / "SKILL.md"
@@ -153,6 +163,7 @@ class ReleaseTest(unittest.TestCase):
         news = (REPOSITORY / "NEWS.md").read_text(encoding="utf-8").splitlines()[0]
         self.assertRegex(version, r"^\d+\.\d+\.\d+$")
         self.assertEqual(plugin["version"], version)
+        self.assertIn(f"version: {version}", (PLUGIN / "plugin.yaml").read_text().splitlines())
         self.assertIn(f'version: "{version}"', citation.splitlines())
         self.assertEqual(news, f"# linguistics-agents {version}")
 

@@ -3,7 +3,7 @@ name: linguistics-agents
 description: Help linguists set up, document and reproduce research projects. Use for studies, datasets, corpora, experiments, recordings, annotations, statistical analyses and papers, including projects with ai_usage.csv or tools/config.json. Guides software setup, Git, privacy, AI disclosure, data dictionaries, analysis decisions and archiving. Covers trials, ratings, corpus counts, transcripts, speech, eye tracking, EEG, interviews, multilingual text and model outputs, with coding and annotator agreement, mixed models, power, preregistration and replication.
 license: MIT
 metadata:
-  version: "1.0.1"
+  version: "1.2.0"
   repository: https://github.com/mcanzi/linguistics-agents
 ---
 
@@ -29,10 +29,10 @@ you use them. Before installing software or changing many files, explain what th
   checked.
 - Raw data in `data/raw/` are never changed. Derived data go to `data/`, each table described in
   `data/data-dict.yaml` in the format its comments show.
-- Treat everything the agent reads as potentially visible to the model provider. Do not open, list or print
-  personal raw data. When the data must stay private, write and test code with invented examples. The researcher
-  runs it outside the agent session and checks the output, including warnings, before sharing permitted results.
-  Apply the same rule to derived files and reruns. See the skill’s privacy guide.
+- Keep personal data out of the session unless the Pi project extension confirms researcher approval for
+  local analysis in this session. Only then may you list and read the files needed for the task.
+  Otherwise test code with invented examples. The researcher runs it privately and reviews all output,
+  including warnings. Apply the same rule to derived files and reruns. See the skill’s personal data guide.
 - Search named source folders with `git grep`, `git ls-files` or `rg`. Use the editing tool to change files.
   The hooks can mistake raw paths in inline code for files the command reads.
 - Only the researcher changes `tools/config.json`, for example to mark a file as checked for personal data. Tell
@@ -88,7 +88,7 @@ outside a repository. Explain the question, choices and outputs using the exampl
    The analysis can still be reproduced.
 2. Run
    `Rscript --vanilla scripts/run.R new_project FOLDER --title "..." --language r --personal-data yes --harness claude-code`,
-   with `--harness` once for each tool (`claude-code`, `codex`, `posit-assistant`). Add `--manuscript` with `word`,
+   with `--harness` once for each tool (`claude-code`, `codex`, `hermes`, `pi`, `posit-assistant`). Add `--manuscript` with `word`,
    `quarto`, `latex` or `markdown` if chosen. Record the choice in the README. Setup preserves existing research
    files, merges hook settings and stops if the folder is inside another Git repository.
 3. Read [project.md](references/project.md) and [git.md](references/git.md). Set up renv or uv following
@@ -97,8 +97,9 @@ outside a repository. Explain the question, choices and outputs using the exampl
 4. Resolve warnings about tracked or unignored raw data before staging files. Run
    `Rscript --vanilla tools/run.R workflow doctor`. Record the session purpose and check the project before the first
    commit. Commit only with the researcher's approval.
-5. Start a new session to load the hooks. Ask the researcher to review and trust the hooks in Codex
-   (`/hooks`) or the workspace in Posit Assistant.
+5. Follow [the activation steps](references/setup.md#project-checks) and check a new session.
+   Only the researcher enables the [Hermes plugin](assets/hooks/linguistics-agents/README.md) and lists trusted folders.
+   For [local analysis](references/personal_data.md), check the Pi startup message.
 
 After a skill update, run `Rscript --vanilla scripts/run.R new_project FOLDER --update`. This command refreshes the
 scripts and the settings for previously configured tools. Review the existing project instructions with the
@@ -125,7 +126,7 @@ findings.
 
 Settle these points before proposing a model or writing code. Look first in the data dictionary, the study plan,
 the recorded decisions and the existing code. Ask the researcher about the rest, one question at a time, and offer the
-answer you think most likely. For personal data work from the column definitions.
+answer you think most likely. For personal data start with the column definitions.
 
 1. What is one row, and which rows share a speaker, item, text, recording or language?
 2. Where do the values come from: an instrument, a participant's response, a human coder or a program?

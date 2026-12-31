@@ -3,7 +3,10 @@
 next_session <- c(
   "claude-code" = "Start a new Claude Code session and check the project hooks with /hooks.",
   "codex" = "Codex runs the hooks once they are trusted: open /hooks (Settings > Hooks in the app) and trust them.",
-  "posit-assistant" = "Posit Assistant runs project hooks only in a trusted workspace: trust the folder when asked."
+  "posit-assistant" = "Posit Assistant runs project hooks only in a trusted workspace: trust the folder when asked.",
+  pi = "Review the Pi extension before trusting the project. Start Pi from the project root.",
+  hermes = paste("Follow the Hermes plugin steps in references/setup.md. Only the researcher enables it",
+                 "and adds this project's absolute path to the trusted folders. Restart the gateway.")
 )
 
 locks <- c(
@@ -25,6 +28,13 @@ assets <- file.path(dirname(scripts), "assets")
 examples <- file.path(assets, "examples")
 
 setup_options <- function(args) {
+  if (identical(args, "--help")) {
+    cat("new_project [FOLDER] [--update] [--harness NAME] [--title TITLE] [--language r|python|both]\n",
+        "  [--personal-data yes|no] [--example NAME | --manuscript ", paste(names(manuscripts), collapse = "|"), "]\n",
+        "Repeat --harness for each agent. Choose from ", paste(names(harnesses), collapse = ", "), ".\n",
+        "Use --update to refresh existing tools. See references/setup.md for activation.\n", sep = "")
+    quit(status = 0)
+  }
   opts <- options_for(args, c("example", "manuscript", "title", "language", "personal-data", "harness"),
                       "update", "harness")
   if (length(opts$files) > 1L) stop("Choose one project folder.")
@@ -41,8 +51,7 @@ setup_options <- function(args) {
   opts
 }
 
-merged_hooks <- function(harness, requested) {
-  path <- project_path(hook_files[[harness]])
+merged_hooks <- function(path, harness, requested) {
   if (!requested && (!file.exists(path) || !grepl("tools/(hook[.]py|run[.]R)", read_text(path)))) return(NULL)
   current <- if (file.exists(path)) read_json_file(path) else structure(list(), names = character())
   if (!is_object(current)) stop("Expected a JSON object in ", path, ".")
@@ -105,12 +114,23 @@ setup <- function(opts) {
     selected <- union(selected, unlist(config$harnesses))
   } else if (existing && config$skill_version != version) {
     notes <- "Run setup with --update to refresh the project tools."
+    if (any(selected %in% c("pi", "hermes"))) stop(notes)
   }
   settings <- list()
-  for (harness in if (opts$update) names(hook_files) else selected) {
-    settings[[harness]] <- merged_hooks(harness, harness %in% selected)
+  for (harness in if (opts$update) names(hook_files) else intersect(selected, names(hook_files))) {
+    if (harness == "pi" && !harness %in% selected) next
+    path <- project_path(hook_files[[harness]])
+    if (harness == "pi") {
+      if (file.exists(path) && !managed_pi(path, config)) {
+        stop("Review and move the existing Pi extension before setup: ", path)
+      }
+      settings$pi <- read_text(file.path(assets, "hooks", "pi.js"))
+      config$pi_checksum <- pi_checksum(settings$pi)
+    } else {
+      settings[[harness]] <- merged_hooks(path, harness, harness %in% selected)
+    }
   }
-  selected <- names(settings)
+  selected <- union(selected, names(settings))
   config$harnesses <- as.list(unique(c(unlist(config$harnesses), selected)))
   if (!is.null(opts[["personal-data"]])) config$personal_data <- opts[["personal-data"]] == "yes"
   code <- switch(config$language, r = "R", python = "src", both = c("R", "src"))
@@ -147,7 +167,7 @@ setup <- function(opts) {
   values <- list(title = field(opts, "title", title), name = if (nzchar(slug)) slug else "project",
                  version = version, rules = trimws(rules), code = code_label,
                  lock = locks[[config$language]], manuscript = manuscripts[[field(opts, "manuscript", "quarto")]])
-  targets <- c(templates, log_name, config_name, tool_paths, unname(hook_files[selected]))
+  targets <- c(templates, log_name, config_name, tool_paths, unname(hook_files[names(settings)]))
   for (name in targets) {
     path <- project_path(name)
     exists <- file.exists(path)

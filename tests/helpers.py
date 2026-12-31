@@ -9,6 +9,8 @@ import tempfile
 from pathlib import Path
 
 SKILL = Path(__file__).resolve().parents[1] / "skills" / "linguistics-agents"
+PLUGIN = SKILL / "assets/hooks/linguistics-agents"
+HARNESSES = ("claude-code", "codex", "posit-assistant", "pi", "hermes")
 NEW_PROJECT = SKILL / "scripts" / "new_project"
 RSCRIPT = shutil.which("Rscript")
 if os.name == "nt":

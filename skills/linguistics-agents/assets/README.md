@@ -21,6 +21,9 @@ Describe the study, research question and data in one paragraph. Include a conta
 
 The project tools require R 4.2 or later. Follow the [package setup instructions](https://github.com/mcanzi/linguistics-agents/blob/main/skills/linguistics-agents/references/setup.md#with-project-tools).
 
+Before using an agent, follow the activation steps in that guide and check the new session in
+`ai_usage.csv`. Each Hermes user must enable the plugin in their own profile.
+
 List the software and versions the analysis needs. See {{lock}} for the package versions.
 
 ## Reproducing the results

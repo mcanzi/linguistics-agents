@@ -14,7 +14,14 @@ the Agent Skills specification, and the body of `SKILL.md` stays under 500 lines
 
 Install the [project dependencies](skills/linguistics-agents/references/setup.md). R builds both editions and checks the inventory.
 The tests use the standard library of Python 3.9 or later. The suite calls `Rscript --vanilla` on temporary projects.
-See the [archive tests](README.md#tests).
+See the [archive tests](README.md#tests). The suite passes simulated events to R for all five agents.
+Node.js runs the Pi extension tests. To include real Hermes tool calls, set `HERMES_PYTHON` to the
+interpreter that runs Hermes and, for a source checkout, `HERMES_SOURCE` to the folder containing
+`hermes_cli`. Run `python3 -m unittest tests.test_hermes`. The test uses a temporary profile without a model.
+
+After Hermes upgrades, run `hermes plugins validate skills/linguistics-agents/assets/hooks/linguistics-agents`.
+Hermes 1.1.2 warns about the internal `tool_session_cwd` import. Check it against the file tools.
+The public `ctx.session_cwd()` identifies the workspace but misses changes made by `cd`.
 
 ## Building the guidance edition
 

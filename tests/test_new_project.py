@@ -2,13 +2,29 @@ import json
 import os
 import unittest
 
-from tests.helpers import NEW_PROJECT, SKILL, environment, folder, git, project, run, snapshot, write
+from tests.helpers import HARNESSES, NEW_PROJECT, SKILL, environment, folder, git, project, run, snapshot, write
 
 TOOL = "tools/hook.R"
 HOOK = 'tools/run.R" hook'
 
 
 class NewProjectTest(unittest.TestCase):
+    def test_help_names_every_harness(self):
+        root = folder(self)
+        done = run([NEW_PROJECT, "--help"], environment(root), cwd=root)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        for option in ("--harness", "--update", *HARNESSES):
+            self.assertIn(option, done.stdout)
+        self.assertFalse((root / "tools").exists())
+
+    def test_hook_parent_must_be_a_directory(self):
+        root, env = project(self)
+        write(root / ".pi/extensions", "unrelated")
+        before = snapshot(root)
+        done = run([NEW_PROJECT, root, "--update", "--harness", "pi"], env)
+        self.assertNotEqual(done.returncode, 0)
+        self.assertEqual(snapshot(root), before)
+
     @unittest.skipIf(os.name == "nt", "creating symbolic links can require administrator rights")
     def test_setup_leaves_linked_targets_untouched(self):
         for name in ("data/raw", "tools", ".codex", TOOL):

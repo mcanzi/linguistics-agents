@@ -1,6 +1,3 @@
-# The hooks of Claude Code, Codex and Posit Assistant. They log sessions and refuse tool calls that change raw data or
-# tools/, or that open raw personal data. They catch common mistakes and do not isolate the data.
-
 read_event <- function() {
   text <- paste(readLines("stdin", warn = FALSE, encoding = "UTF-8"), collapse = "\n")
   if (!validate(text)) stop("The hook input is not JSON.")
@@ -18,9 +15,14 @@ personal_warning <- function(raw) {
          "Test scripts on invented examples. The researcher runs them privately and reviews the output.")
 }
 
+pi_extension <- function() file.path(root, hook_files[["pi"]])
+
 check_change <- function(matches, raw, hint = "") {
   if (matches(file.path(root, raw), raw)) {
     stop("The raw data in ", raw, "/ are never changed, moved or deleted. Write derived data to data/ instead.", hint)
+  }
+  if (matches(pi_extension(), hook_files[["pi"]])) {
+    stop("Only the researcher changes the Pi extension.")
   }
   if (matches(tools_dir, "tools")) {
     stop("The researcher manages tools/. Tell them what should change and why. ",
@@ -29,18 +31,28 @@ check_change <- function(matches, raw, hint = "") {
 }
 
 patch_paths <- function(text) {
-  header <- "^\\*\\*\\* (Add File|Update File|Delete File|Move to): "
-  trimws(sub(header, "", grep(header, strsplit(text, "\n", fixed = TRUE)[[1]], value = TRUE)))
+  lines <- strsplit(text, "\n", fixed = TRUE)[[1]]
+  header <- r"(^\*\*\*\s*((Add|Update|Delete)\s+File|Move\s+to):\s*)"
+  move <- r"(^\*\*\*\s*Move\s+File:\s*)"
+  pairs <- sub(move, "", grep(move, lines, value = TRUE))
+  trimws(c(sub(header, "", grep(header, lines, value = TRUE)), unlist(strsplit(pairs, "->", fixed = TRUE))))
 }
 
-check_tool <- function(event, config) {
-  # The same tool is called Bash in Claude Code and bash in Posit Assistant.
+check_tool <- function(event, config, restricted, harness) {
   tool <- tolower(field(event, "tool_name"))
+  tool <- switch(tool, terminal = "bash", read_file = "read", write_file = "write", patch = "apply_patch",
+                 search_files = "grep", execute_code = "executecode", tool)
   given <- event[["tool_input"]]
   if (!nzchar(tool) || !is_object(given)) stop("The hook needs a tool name and its input.")
-  cwd <- field(event, "cwd", root)
+  cwd <- as.character(path_tidy(field(event, "cwd", root)))
   named <- config$raw
   raw <- file.path(root, named)
+  others <- path_tidy(unlist(event[["other_projects"]]))
+  check_workspace <- function(paths, start = cwd) {
+    for (folder in others) {
+      if (any_protected(c(start, paths), start, folder)) stop("Open that study as a separate Hermes workspace.")
+    }
+  }
   if (tool %in% c("bash", "powershell", "shell", "exec_command")) {
     command <- if ("command" %in% names(given)) given[["command"]] else given[["cmd"]]
     if ("workdir" %in% names(given)) {
@@ -49,27 +61,47 @@ check_tool <- function(event, config) {
     }
     # PowerShell continues a line after a backtick.
     if (tool == "powershell" && is_text(command)) command <- gsub("`\r?\n", " ", command)
-    return(check_shell(command, cwd, named, config$personal_data))
+    return(check_shell(command, cwd, named, restricted, check_workspace))
   }
   if (tool %in% c("executecode", "executer")) {
-    if (config$personal_data) check_text(field(given, "code"), cwd, raw, named)
+    code <- field(given, "code")
+    if (!nonempty(code)) stop("The hook needs the code to check.")
+    check_workspace(quoted_paths(code))
+    check_code(code, cwd, named, restricted)
+    return(invisible())
+  }
+  if (harness == "hermes" && tool == "grep" && !nonempty(given$path)) given$path <- "."
+  if (tool %in% c("vision_analyze", "video_analyze", "image_generate", "video_generate", "text_to_speech")) {
+    sources <- unlist(given[grep("_urls?$", names(given))], use.names = FALSE)
+    files <- sub("^file://", "", trimws(sources), ignore.case = TRUE)
+    files <- files[nzchar(files) & !grepl("^(https?://|data:)", files)]
+    output <- field(given, "output_path")
+    for (start in unique(c(cwd, field(event, "host_cwd", cwd)))) {
+      check_workspace(c(files, output), start)
+      if (restricted && any_protected(files, start, raw)) stop(personal_warning(named))
+      if (nzchar(output)) check_change(\(folder, label) any_protected(output, start, folder), named)
+    }
     return(invisible())
   }
   keys <- c("file_path", "path", "filePath", "notebook_path")
   files <- vapply(keys, \(key) field(given, key), character(1))
-  for (value in given) if (is_text(value)) files <- c(files, patch_paths(value))
+  if (tool == "apply_patch") {
+    for (value in given) if (is_text(value)) files <- c(files, patch_paths(value))
+  }
   paths <- files[nzchar(files)]
+  check_workspace(paths)
   writing <- tool %in% c("edit", "write", "multiedit", "notebookedit", "apply_patch")
   if ((writing || tool == "read") && !length(paths)) stop("The hook could not determine the file path.")
   if (writing) {
     check_change(\(folder, label) any_protected(paths, cwd, folder), named)
-  } else if (config$personal_data && tool %in% c("read", "ls", "grep", "glob", "search")) {
+  } else if (restricted && tool %in% c("read", "ls", "grep", "glob", "search", "find")) {
     start <- if (length(paths)) absolute(paths[1], cwd) else cwd
     # Glob starts in the folders before the first wildcard of its pattern.
     if (tool == "glob") start <- absolute(sub("[^/]*([*?{\\[].*)?$", "", field(given, "pattern")), start)
     # The search tools of Posit Assistant, in lower case, skip files that Git ignores unless they are asked for.
-    searching <- if (field(event, "tool_name") %in% c("grep", "search")) isTRUE(given[["includeGitignored"]]) else
-      tool %in% c("grep", "glob")
+    searching <- if (harness == "posit-assistant" && tool %in% c("grep", "search")) {
+      isTRUE(given[["includeGitignored"]])
+    } else tool %in% c("grep", "glob", "find")
     if (any_protected(c(paths, start), cwd, raw) || any_protected(cwd, root, raw) || (searching && reaches(start, cwd, raw))) {
       stop(personal_warning(named), " Search a specific source folder.")
     }
@@ -86,13 +118,28 @@ hook <- function(args, event) {
   session <- field(event, "session_id")
   tool <- harnesses[[args]]
   name <- field(event, "hook_event_name")
+  restricted <- config$personal_data
+  if (args == "pi" && restricted) {
+    keys <- c("session_id", "provider", "model", "api", "endpoint")
+    endpoint <- field(event, "endpoint")
+    local_url <- r"(^https?://(?:localhost|127\.0\.0\.1|\[::1\])(?::([0-9]{1,5}))?(?:/[^\s?#]*)?\z)"
+    parts <- regmatches(endpoint, regexec(local_url, endpoint, perl = TRUE, ignore.case = TRUE))[[1]]
+    eligible <- all(vapply(event[keys], nonempty, logical(1))) && length(parts) > 0L &&
+      (!nzchar(parts[2]) || (as.integer(parts[2]) > 0L && as.integer(parts[2]) <= 65535L))
+    if (name == "LocalAccess") {
+      if (eligible) cat("Allow read-only analysis of personal data in ", config$raw, "/?", sep = "")
+      return(invisible())
+    }
+    approval <- event[["local_approval"]]
+    restricted <- !(eligible && is_object(approval) && identical(approval[keys], event[keys]))
+  }
   purpose <- paste0('Rscript --vanilla tools/run.R ai_log purpose "..." --session ', session)
   log_start <- function(only_new) {
     record(session, field(event, "model"), tool = tool, skill_version = field(config, "skill_version"),
            only_new = only_new)
   }
   if (name == "PreToolUse") {
-    check_tool(event, config)
+    check_tool(event, config, restricted, args)
     # The call has passed its checks. A damaged log must not refuse the call that repairs it. It still stops a commit.
     tryCatch(if (nzchar(session) && !session %in% read_log()$session) log_start(TRUE),
              error = \(error) message(conditionMessage(error)))
@@ -111,13 +158,16 @@ hook <- function(args, event) {
   } else if (name != "SessionStart") {
     return(invisible())
   }
+  if (!nonempty(session) && args == "hermes") stop("Hermes did not supply a session ID.")
   log_start(FALSE)
   protect(file.path(root, config$raw))
   cat("This project uses linguistics-agents ", field(config, "skill_version"),
       ". Read AGENTS.md before you start and use the skill if installed.\n",
       "Record the purpose of this session before finishing with ", purpose, "\n",
       "The raw data in ", config$raw, "/ are read-only. ",
-      if (config$personal_data) personal_warning(config$raw) else "", "\n",
+      if (restricted) personal_warning(config$raw) else if (config$personal_data)
+        "The researcher approved local analysis for this session only. Keep personal data out of shared output." else "",
+      "\n",
       "Propose analytic decisions to the researcher and record agreed decisions in decisions.md.\n",
       "Commit only with the researcher's agreement. Run git commit on its own so tools/check_project.R ",
       "can check staged files.\n", sep = "")

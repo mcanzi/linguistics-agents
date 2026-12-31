@@ -21,9 +21,18 @@ doctor <- function(config) {
   sessions <- read_log()
   if (!length(selected)) cat("No hooks requested. Log sessions manually.\n")
   for (harness in selected) {
+    days <- sessions$date[sessions$tool == harnesses[[harness]] & nzchar(sessions$session)]
+    latest <- "No session ID logged yet."
+    if (length(days)) latest <- paste0("Last logged session dated ", tail(days, 1), ".")
+    if (harness == "hermes") {
+      cat("hermes requested.", latest, "Verify the profile plugin and trusted folder in a new session.\n")
+      next
+    }
     path <- project_path(hook_files[[harness]])
     complete <- FALSE
-    if (is_file(path)) {
+    if (harness == "pi") {
+      complete <- managed_pi(path, config)
+    } else if (is_file(path)) {
       settings <- read_json_file(path)
       installed <- function(event) {
         groups <- hook_groups(settings[["hooks"]], event, path)
@@ -36,9 +45,6 @@ doctor <- function(config) {
       issues <- c(issues, paste("Check", hook_files[[harness]], "or run setup with --update."))
       next
     }
-    days <- sessions$date[sessions$tool == harnesses[[harness]] & nzchar(sessions$session)]
-    latest <- "No session ID logged yet."
-    if (length(days)) latest <- paste0("Last logged session dated ", tail(days, 1), ".")
     cat(harness, "configured.", latest, "Confirm the current session ID at startup.\n")
   }
   if (is_file(project_path(plan_name))) {

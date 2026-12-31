@@ -4,7 +4,8 @@
 
 Use this skill to plan a linguistics study, evaluate an analysis or review a manuscript.
 This edition includes research guides without scripts. You can use them without giving an agent access
-to your project folder. Use simulated examples when the original data must stay private.
+to your project folder. Use simulated examples unless you approve [local analysis](skills/linguistics-research/references/personal_data.md)
+of personal data for the current session.
 You review the commands in the guides and run them yourself. The skill does not change what your agent
 remembers.
 

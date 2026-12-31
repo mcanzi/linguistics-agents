@@ -18,7 +18,8 @@ Check the record with the researcher.
 
 ### With project tools
 
-At startup the hooks record the session. At the end of a turn they add the tool version
+Hermes Agent records the session on the first turn and reminds the agent about the purpose before
+each turn. It has no reminder at the end. The other hooks log at startup and add the tool version
 and models when available. Check the row manually if a warning identifies an invalid transcript
 entry or extension list. If Git reports changes outside the log and the purpose is missing,
 the stop hook asks the agent to record it.
@@ -74,7 +75,8 @@ This skill treats transcripts as private. See [personal data](personal_data.md).
 By default, [Claude Code](https://code.claude.com/docs/en/how-claude-code-works) writes sessions
 under `~/.claude/projects/` and [Codex](https://learn.chatgpt.com/docs/reference/troubleshooting)
 under `~/.codex/sessions/`. For Posit Assistant, `ai_log.R` looks for messages under
-`~/.posit/assistant/workspaces/`.
+`~/.posit/assistant/workspaces/`. Pi and Hermes Agent pass the session ID and model name
+directly. Neither adapter sends conversation text to the log.
 
 The [Claude Code settings reference](https://code.claude.com/docs/en/settings-reference)
 gives a default of 30 days for `cleanupPeriodDays`. Sessions started or last continued

@@ -46,7 +46,8 @@ The command `mfa model inspect acoustic english_us_arpa` displays the model deta
 
 ### Project rules for recordings
 
-For [personal data](personal_data.md), the researcher reviews and runs the script locally.
+For [personal data](personal_data.md), the researcher reviews the script and runs it privately unless
+they have approved local analysis for that session.
 Keep identifying paths and output out of the agent session and exclude the output folder from Git.
 Before using [WebMAUS](https://clarin.phonetik.uni-muenchen.de/BASWebServices/interface/WebMAUSBasic),
 check the terms and whether consent covers sending recordings to the service.
